@@ -149,38 +149,6 @@
     }, { passive: true });
   }
 
-  // ── 계산기: 월 납입금이 굴러 올라가고, 원금·이자 비율 막대가 차오른다
-  var calc = document.getElementById('calc-form');
-  if (calc) {
-    var out = calc.querySelector('.calc-out');
-    var bar = document.createElement('div');
-    bar.className = 'calc-bar'; bar.setAttribute('aria-hidden', 'true');
-    bar.innerHTML = '<i class="p"></i><i class="r"></i>';
-    var legend = document.createElement('p');
-    legend.className = 'calc-legend'; legend.setAttribute('aria-hidden', 'true');
-    legend.innerHTML = '<span><b style="background:var(--text)"></b>원금</span><span><b style="background:var(--gold)"></b>이자</span>';
-    out.insertAdjacentElement('afterend', legend);
-    out.insertAdjacentElement('afterend', bar);
-    var shown = 0;
-    var num = function (el) { return parseFloat(String(el.value).replace(/[^\d.]/g, '')); };
-    calc.addEventListener('input', function () {
-      var price = num(calc.price) * 1e4, down = (num(calc.down) || 0) * 1e4, n = +calc.months.value, rate = num(calc.rate), p = price - down;
-      var strong = out.querySelector('strong');
-      if (!(p > 0) || !isFinite(rate) || !strong) { bar.children[0].style.transform = bar.children[1].style.transform = 'scaleX(0)'; return; }
-      var r = rate / 100 / 12, m = r ? p * r / (1 - Math.pow(1 + r, -n)) : p / n, total = m * n;
-      bar.children[0].style.flex = p / total; bar.children[1].style.flex = (total - p) / total;
-      bar.children[0].style.transform = bar.children[1].style.transform = 'scaleX(1)';
-      var from = shown, to = Math.round(m), t0 = performance.now();
-      shown = to;
-      out.classList.add('bump'); setTimeout(function () { out.classList.remove('bump'); }, 350);
-      (function step(t) {
-        var k = Math.min((t - t0) / 700, 1), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
-        strong.textContent = v.toLocaleString('ko-KR') + '원';
-        if (k < 1) requestAnimationFrame(step);
-      })(t0);
-    });
-  }
-
   // ── 자주 묻는 질문: 높이를 재서 부드럽게 열고 닫는다
   document.querySelectorAll('.faq').forEach(function (d) {
     var body = d.querySelector('p'), sum = d.querySelector('summary');

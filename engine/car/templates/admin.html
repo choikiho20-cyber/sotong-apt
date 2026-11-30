@@ -85,6 +85,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:14px}
 <div class="card" id="menuCard" hidden>
   <div class="menu" id="menu">
     <button data-sec="inbox">문의함·통계</button>
+    <button data-sec="quotes">손님 견적</button>
     <button data-sec="offers">이달 조건·재고</button>
     <button data-sec="deliveries">출고 사진</button>
     <button data-sec="posts">글 쓰기·고치기</button>
@@ -106,6 +107,35 @@ details summary{cursor:pointer;color:var(--ink2);font-size:14px}
   <div class="row"><button class="btn" id="tgOn">텔레그램 연결</button><button class="btn ghost" id="tgOff">연결 끊기</button><button class="btn ghost" id="inboxReload">새로고침</button></div>
 </div>
 
+<!-- 손님 견적 (11/30) -->
+<div class="card sec" id="sec-quotes" hidden>
+  <h2>손님 견적</h2>
+  <p class="hint">손님 한 분께만 보이는 견적 페이지를 만듭니다. 링크를 카톡으로 보내면 그분이 열 때 텔레그램으로 알려 드립니다. <b>출고일</b>을 넣어 두면 출고 1주일·6개월·11개월(보험 만기 한 달 전)·3년 11개월(첫 정기검사 전)에 "이 손님께 연락할 때"를 알려 드립니다.</p>
+  <div class="row"><button class="btn solid" id="qNew">+ 새 견적</button><a class="btn ghost" href="q.html?k=demo" target="_blank" rel="noopener">견본 견적 페이지 보기</a></div>
+  <div id="qList" style="margin-top:12px"></div>
+  <div id="qEd" hidden>
+    <label for="qWho">손님 이름 (견적 페이지 맨 위에 "○○ 님을 위한 견적")</label><input type="text" id="qWho" placeholder="예) 김민수">
+    <label for="qModel">차종</label><input type="text" id="qModel" placeholder="예) 카니발 하이브리드">
+    <label for="qTrim">트림·옵션</label><input type="text" id="qTrim" placeholder="예) 9인승 시그니처 · 드라이브 와이즈">
+    <label for="qPrice">차량 가격 (만 원)</label><input type="text" id="qPrice" inputmode="numeric">
+    <label for="qKind">차 종류</label><select id="qKind"><option value="car">일반 승용</option><option value="light">경차</option><option value="hev">하이브리드</option><option value="ev">전기차</option><option value="fcev">수소차</option></select>
+    <label for="qCc">배기량 (cc, 전기·수소는 비움)</label><input type="text" id="qCc" inputmode="numeric">
+    <label for="qDown">선수금 (만 원)</label><input type="text" id="qDown" inputmode="numeric">
+    <label for="qMonths">할부 기간</label><select id="qMonths"><option value="">할부 안 함</option><option>12</option><option>24</option><option selected>36</option><option>48</option><option>60</option></select>
+    <label for="qRate">연 금리 (%) — 금융사에서 받은 숫자만</label><input type="text" id="qRate" inputmode="decimal">
+    <label for="qKids">18세 미만 자녀</label><select id="qKids"><option value="0">해당 없음</option><option value="2">2명</option><option value="3">3명 이상</option></select>
+    <label for="qSub">보조금 합계 (만 원, 전기·수소)</label><input type="text" id="qSub" inputmode="numeric">
+    <label for="qEtc">탁송·번호판 등 (만 원)</label><input type="text" id="qEtc" inputmode="numeric">
+    <label for="qNote">조건·혜택 (직접 확인한 것만)</label><textarea id="qNote" placeholder="예) 재구매 혜택 적용 확인 / 12월 출고분 조건"></textarea>
+    <label for="qStage">진행 상황</label><select id="qStage"><option>상담 중</option><option>계약</option><option>생산 배정</option><option>생산 중</option><option>탁송 중</option><option>출고 완료</option></select>
+    <label for="qEta">예상 출고 (말로 적어도 됩니다)</label><input type="text" id="qEta" placeholder="예) 1월 중순">
+    <label for="qDel">출고한 날 (넣으면 사후관리 알림이 켜집니다)</label><input type="date" id="qDel">
+    <label for="qVideo">영상 견적 (폰으로 찍어 유튜브 '일부 공개'로 올린 주소)</label><input type="url" id="qVideo" placeholder="https://youtu.be/...">
+    <label for="qMsg">한마디</label><textarea id="qMsg" placeholder="예) 말씀하신 3열 공간 기준으로 골랐습니다."></textarea>
+    <div class="row"><button class="btn solid" id="qSave">저장하고 링크 만들기</button><button class="btn ghost sm" id="qDelete" hidden>이 견적 지우기</button></div>
+    <p id="qOut" style="margin-top:10px"></p>
+  </div>
+</div>
 <!-- 이달 조건·재고 -->
 <div class="card sec" id="sec-offers" hidden>
   <h2>이달 조건 · 재고 보유</h2>
@@ -246,7 +276,7 @@ function open(name){
   document.querySelectorAll('#menu button').forEach(b=>b.classList.toggle('on',b.dataset.sec===name));
   document.querySelectorAll('.sec').forEach(s=>s.hidden=s.id!=='sec-'+name);
   $('savebar').hidden=!['offers','deliveries','profile'].includes(name); msg('');
-  ({inbox:loadInbox,offers:fillOffers,deliveries:fillDeliveries,posts:loadPosts,profile:fillProfile,tools:fillTools})[name]();
+  ({inbox:loadInbox,quotes:loadQuotes,offers:fillOffers,deliveries:fillDeliveries,posts:loadPosts,profile:fillProfile,tools:fillTools})[name]();
   $('sec-'+name).scrollIntoView({block:'start'});
 }
 // 저장 버튼이 있는 화면에서 고친 것만 '저장 안 한 수정'으로 친다 (손님 링크 이름 입력 등은 제외)
@@ -272,10 +302,10 @@ async function loadInbox(){
   let d; try{d=await inbox()}catch(e){$('inqList').innerHTML=`<p class="hint">${esc(e.message)}</p>`;$('viewList').innerHTML='';return}
   const sum=k=>d.days.reduce((s,x)=>s+(k(x)||0),0);
   const visits=sum(x=>Object.keys(x).filter(k=>k.startsWith('visit_')).reduce((s,k)=>s+x[k],0));
-  $('kpi').innerHTML=[['30일 방문',visits],['검색으로',sum(x=>x.visit_search)],['카톡으로',sum(x=>x.visit_kakao)],['QR로',sum(x=>x.visit_qr)],['전화 누름',sum(x=>x.tel)],['문의',sum(x=>x.inquiry)],['연락처 저장',sum(x=>x.vcard)],['할부 계산',sum(x=>x.calc)]]
+  $('kpi').innerHTML=[['30일 방문',visits],['검색으로',sum(x=>x.visit_search)],['카톡으로',sum(x=>x.visit_kakao)],['QR로',sum(x=>x.visit_qr)],['전화 누름',sum(x=>x.tel)],['문의',sum(x=>x.inquiry)],['연락처 저장',sum(x=>x.vcard)],['할부 계산',sum(x=>x.calc)],['견적 열람',sum(x=>x.quote_view)]]
     .map(([k,v])=>`<div><span>${k}</span><b class="big">${v}</b></div>`).join('');
   $('inqList').innerHTML=d.inquiries.length?d.inquiries.map(r=>`<div class="item ${r.done?'done':''}"><div class="top"><b>${esc(r.name||'')} · <a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></b><span class="meta">${esc((r.ts||'').slice(0,10))} · ${esc(r.inquiry_type||'개인')} · ${SRC[r.source]||''}</span></div>
-    <p class="meta">${[r.model&&'차종 '+r.model,r.visit_date&&'희망 '+r.visit_date+' '+(r.visit_time||''),r.company,r.qty&&r.qty,r.deadline,r.to&&'링크: '+r.to].filter(Boolean).map(esc).join(' · ')}</p>
+    <p class="meta">${[r.model&&'차종 '+r.model,r.visit_date&&'희망 '+r.visit_date+' '+(r.visit_time||''),r.visit_kind&&r.visit_kind+(r.visit_place?' · '+r.visit_place:''),r.trade&&'타던 차 정리'+(r.trade_car?': '+r.trade_car:'')+(r.trade_km?' · '+r.trade_km+'km':''),r.company,r.qty&&r.qty,r.deadline,r.to&&'링크: '+r.to].filter(Boolean).map(esc).join(' · ')}</p>
     ${r.message?`<p>${esc(r.message)}</p>`:''}
     <div class="row"><button class="btn sm" data-act="${r.done?'undone':'done'}" data-id="${esc(r.id)}">${r.done?'연락 전으로':'연락함'}</button><button class="btn ghost sm" data-act="delete" data-id="${esc(r.id)}">지우기</button></div></div>`).join(''):'<p class="hint">아직 문의가 없습니다.</p>';
   $('viewList').innerHTML=d.views.length?d.views.map(v=>`<div class="item"><b>${esc(v.to)}</b> <span class="meta">${new Date(v.ts).toLocaleString('ko-KR')}</span></div>`).join(''):'<p class="hint">아직 없습니다. [링크·서명·NFC]에서 손님별 링크를 만들어 보내 보세요.</p>';
@@ -295,6 +325,51 @@ $('tgOn').onclick=async()=>{
     location.href=`https://t.me/${r.bot}?start=${r.code}`}catch(e){alert(e.message)}
 };
 $('tgOff').onclick=async()=>{if(DEMO)return;if(!confirm('텔레그램 알림을 끊을까요?'))return;try{await inbox('POST',{action:'tgoff'});loadInbox()}catch(e){alert(e.message)}};
+
+/* ── 손님 견적 (11/30): car-track /quote 에 저장, 손님은 q.html?k=열쇠 ── */
+const QF={who:'qWho',model:'qModel',trim:'qTrim',price:'qPrice',kind:'qKind',cc:'qCc',down:'qDown',months:'qMonths',rate:'qRate',kids:'qKids',subsidy:'qSub',etc:'qEtc',note:'qNote',stage:'qStage',eta:'qEta',delivered:'qDel',video:'qVideo',msg:'qMsg'};
+let curQ=null;
+async function quoteApi(body){
+  const r=await fetch(`${TRACK}/quote?site=${encodeURIComponent(HOST)}`,{method:'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':'text/plain'},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(r.status===401?'본인 확인 실패 — 관리자에게 견적 연결을 요청해 주세요':'서버 응답 '+r.status);
+  return r.json();
+}
+async function loadQuotes(){
+  $('qEd').hidden=true;
+  if(DEMO){$('qList').innerHTML='<div class="item"><div class="top"><b>(견본) 김민수 · 카니발 하이브리드</b><span class="meta">생산 배정</span></div><div class="row"><a class="btn sm" href="q.html?k=demo" target="_blank" rel="noopener">견적 페이지 보기</a></div></div><p class="hint">견본에서는 저장되지 않습니다. 실제 홈페이지에서는 [+ 새 견적] → [저장하고 링크 만들기] → 카톡으로 보내기입니다.</p>';return}
+  $('qList').innerHTML='<p class="hint">불러오는 중…</p>';
+  try{const d=await quoteApi({action:'list'});
+    $('qList').innerHTML=d.quotes.length?d.quotes.map((q,i)=>`<div class="item"><div class="top"><b>${esc(q.who||'(이름 없음)')} · ${esc(q.model||'')}</b><span class="meta">${esc(q.stage||'')}${q.delivered?' · 출고 '+esc(q.delivered):''} · ${esc((q.updated||'').slice(0,10))}</span></div><div class="row"><button class="btn sm" data-q="${i}">고치기·링크</button></div></div>`).join(''):'<p class="hint">아직 만든 견적이 없습니다.</p>';
+    document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>editQuote(d.quotes[+b.dataset.q]));
+  }catch(e){$('qList').innerHTML=`<p class="hint">${esc(e.message)}</p>`}
+}
+function editQuote(q){
+  curQ=q||null; $('qEd').hidden=false; $('qOut').innerHTML=''; $('qDelete').hidden=!q;
+  for(const [k,id] of Object.entries(QF)) $(id).value=q&&q[k]!=null?q[k]:(k==='months'?'36':k==='kind'?'car':k==='kids'?'0':k==='stage'?'상담 중':'');
+  if(q) showQLink(q.id);
+  $('qEd').scrollIntoView({block:'start'});
+}
+function showQLink(id){
+  const url=`${SITE}/q.html?k=${id}`;
+  $('qOut').innerHTML=`<code>${esc(url)}</code><div class="row"><button class="btn solid" id="qShare">보내기</button><button class="btn ghost" id="qCopy">복사</button><a class="btn ghost" href="q.html?k=${esc(id)}&p=1" target="_blank" rel="noopener">미리보기</a></div>`;
+  $('qCopy').onclick=()=>navigator.clipboard.writeText(url).then(()=>alert('복사했습니다. 카톡에 붙여 넣으세요.'));
+  $('qShare').onclick=()=>navigator.share?navigator.share({title:cfg.name+' 견적 안내',url}).catch(()=>{}):navigator.clipboard.writeText(url).then(()=>alert('이 기기는 공유 창이 없어 복사했습니다.'));
+}
+$('qNew').onclick=()=>editQuote(null);
+$('qSave').onclick=async()=>{
+  if(DEMO) return alert('견본에서는 저장되지 않습니다. [견본 견적 페이지 보기]로 손님 화면을 보실 수 있습니다.');
+  const q={}; for(const [k,id] of Object.entries(QF)) q[k]=$(id).value.trim();
+  if(!q.who) return alert('손님 이름을 넣어 주세요.');
+  if(/즉시\s*출고|최저가|무조건/.test(q.note+q.msg)) return alert("'즉시 출고'·'최저가'·'무조건' 같은 말은 광고 규정에 걸릴 수 있어 쓰지 않습니다.");
+  $('qSave').disabled=true;
+  try{const r=await quoteApi({action:'save',id:curQ&&curQ.id,q});curQ={...q,id:r.id};$('qDelete').hidden=false;showQLink(r.id);loadQuotesListOnly()}
+  catch(e){alert('저장 실패: '+e.message)}finally{$('qSave').disabled=false}
+};
+async function loadQuotesListOnly(){const ed=$('qEd').hidden;await loadQuotes();$('qEd').hidden=ed;}
+$('qDelete').onclick=async()=>{
+  if(!curQ||!confirm('이 견적을 지울까요? 손님 링크도 더는 열리지 않고 사후관리 알림도 멈춥니다.'))return;
+  try{await quoteApi({action:'delete',id:curQ.id});curQ=null;loadQuotes()}catch(e){alert(e.message)}
+};
 
 /* ── 이달 조건·재고 ── */
 let offers=[];

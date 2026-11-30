@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="{{theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="{{theme_color}}">
+<!-- 손님 한 분께만 보낸 견적 — 검색에 걸리면 안 된다. 주소의 열쇠(k)가 바깥으로 새지 않게 referrer 도 막는다 -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>견적 안내 · {{name}}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/motion.css">
+</head>
+<body class="qpage" data-track="{{track_url}}" data-site="{{site_id}}" data-bond="{{bond_region}}" data-name="{{name}}">
+<main class="wrap narrow q">
+  <p class="eyebrow">Your Quote</p>
+  <h1 class="q-title" id="q-title">견적을 불러오는 중입니다</h1>
+  <p class="q-by">{{brand}} 영업사원 {{name}} · <a href="{{phone_link}}">{{phone}}</a></p>
+  <div id="q-body"></div>
+  <div class="q-contact">
+    <a class="btn btn-solid" href="{{phone_link}}">전화하기</a>
+    <a class="btn btn-line" href="sms:{{phone_digits}}">문자 보내기</a>
+    {{kakao_btn}}
+    <a class="btn btn-line" href="./">홈페이지</a>
+  </div>
+  <p class="legal">이 페이지는 {{name}}이(가) 손님 한 분께만 보내 드린 견적 안내입니다. 금액은 참고용 계산이며 할부 금리·한도는 금융사 심사, 세금 감면·보조금은 자격 확인에 따라 달라지고 계약 때 확정됩니다.</p>
+</main>
+<script src="assets/price.js" defer></script>
+<script src="assets/quote.js" defer></script>
+</body>
+</html>

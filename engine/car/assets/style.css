@@ -419,8 +419,35 @@ a.card:hover { background: var(--surface-2); }
 .calc-out { font-size: 16px; color: var(--mute); padding: 18px 0; border-top: 1px solid var(--line-soft); }
 .calc-out strong { color: var(--text); font-size: clamp(24px, 3.4vw, 32px); font-family: var(--en); letter-spacing: .01em; }
 .calc button { justify-self: start; }
-.calc-sub { margin-top: clamp(56px, 8vw, 88px); font-size: clamp(22px, 3vw, 30px); letter-spacing: -.03em; }
-.calc-sub + .sec-desc { margin-top: 14px; }
+/* 11/30 실구매가 계산기: 차값/월 납입금 전환 + 영수증 모양 결과 (price.js, 견적 페이지도 같이 씀) */
+.calc-mode { display: flex; margin-top: 30px; border: 1px solid var(--line); width: fit-content; }
+.calc-tab { background: transparent; border: 0; border-right: 1px solid var(--line); color: var(--mute); font-family: var(--kr);
+  font-size: 14px; font-weight: 600; padding: 13px 22px; cursor: pointer; transition: background .18s, color .18s; }
+.calc-tab:last-child { border-right: 0; }
+.calc-tab.is-on { background: var(--text); color: var(--on-solid); }
+.calc-mode + .calc { margin-top: 28px; }
+.calc a { color: var(--gold); }
+.calc-head { color: var(--text); font-size: 16px; margin-bottom: 14px; }
+.receipt { display: grid; gap: 0; }
+.receipt div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 11px 0; border-bottom: 1px dashed var(--line); }
+.receipt dt { color: var(--mute); font-size: 15px; }
+.receipt dt small { display: block; font-size: 12px; color: var(--gold); }
+.receipt dd { color: var(--text); font-size: 15.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.receipt .total { border-bottom: 0; border-top: 2px solid var(--text); margin-top: 6px; padding-top: 16px; }
+.receipt .total dt { color: var(--text); font-weight: 700; }
+.calc-line { margin-top: 18px; color: var(--mute); font-size: 15px; }
+.calc-line strong, .calc-head strong { color: var(--text); font-size: clamp(20px, 2.8vw, 26px); font-family: var(--en); letter-spacing: .01em; }
+.calc-bar { display: flex; height: 10px; margin-top: 14px; background: var(--line-soft); overflow: hidden; }
+.calc-bar i { display: block; height: 100%; transform-origin: 0 50%; }
+.calc-bar .p, .calc-legend .lp { background: var(--text); }
+.calc-bar .r, .calc-legend .lr { background: var(--gold); }
+.calc-legend { display: flex; gap: 18px; margin-top: 8px; font-size: 12.5px; color: var(--mute); }
+.calc-legend b { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; }
+.calc-notes { margin: 18px 0 0; padding-left: 18px; color: var(--mute); font-size: 13.5px; line-height: 1.7; }
+.calc-notes li + li { margin-top: 6px; }
+.check { grid-template-columns: auto 1fr !important; align-items: start; gap: 12px !important; font-size: 14px !important; color: var(--text) !important; letter-spacing: 0 !important; cursor: pointer; }
+.check input { width: 18px !important; height: 18px; accent-color: var(--gold); }
+#inq-form small.field-hint, #inq-form p.field-hint { letter-spacing: 0; }
 
 /* ---------- 출고 후기 ---------- */
 .deliveries { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 44px; }
@@ -501,3 +528,31 @@ footer { padding: var(--pad) 0 132px; border-top: 1px solid var(--line-soft); }
   .progress { display: none; }
   .btn::after, .post-row::after, .feature-media { transition: none; }
 }
+
+/* ---------- 손님별 견적 페이지 q.html (11/30) ---------- */
+.qpage .q { padding-top: clamp(56px, 9vw, 104px); padding-bottom: 120px; }
+.q-title { font-size: clamp(30px, 6vw, 52px); font-weight: 800; letter-spacing: -.04em; line-height: 1.15; margin-top: 18px; }
+.q-by { margin-top: 12px; color: var(--mute); font-size: 15px; }
+.q-by a { color: var(--text); }
+.q-model { margin-top: 36px; font-size: clamp(20px, 3vw, 26px); font-weight: 700; letter-spacing: -.02em; }
+.q-model span { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; color: var(--mute); }
+.q-sec { margin-top: clamp(36px, 5vw, 52px); }
+.q-sec h2, .q-sec summary { font-family: var(--en); font-size: 12px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+.q-sec summary { cursor: pointer; font-family: var(--kr); letter-spacing: .04em; font-size: 15px; text-transform: none; color: var(--text); padding: 14px 0; border-top: 1px solid var(--line); }
+.q-note { color: var(--text); font-size: 15.5px; white-space: pre-line; }
+.q-eta { font-size: 15px; color: var(--mute); margin-bottom: 12px; }
+.q-eta b { color: var(--text); font-size: 18px; margin-left: 6px; }
+.q-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.q-steps li { position: relative; padding-top: 16px; font-size: 12.5px; color: var(--mute); text-align: center; }
+.q-steps li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--line); }
+.q-steps li.done::before { background: var(--text); }
+.q-steps li.now { color: var(--text); font-weight: 700; }
+.q-steps li.now::before { background: var(--gold); }
+@media (max-width: 520px) { .q-steps { grid-template-columns: repeat(3, 1fr); row-gap: 14px; } }
+.q-msg { margin: clamp(36px, 5vw, 52px) 0 0; padding: 22px 24px; border-left: 2px solid var(--gold); background: var(--surface); font-size: 16px; white-space: pre-line; }
+.q-msg cite { display: block; margin-top: 10px; font-style: normal; font-size: 13.5px; color: var(--mute); }
+.q-check ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 10px; }
+.q-check label { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; font-size: 15px; cursor: pointer; }
+.q-check input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--gold); }
+.q-after { list-style: disc !important; padding-left: 20px !important; color: var(--mute); font-size: 15px; }
+.q-contact { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(44px, 6vw, 64px); }

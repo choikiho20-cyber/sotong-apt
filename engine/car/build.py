@@ -652,6 +652,8 @@ def main():
         "employee_no": cfg.get("employee_no", ""),
         "region": cfg["region"],
         "region_official": cfg.get("region_official", cfg["region"]),
+        # 공채 매입률은 시도 조례마다 다르다 — price.js RULE.bond 에 있는 시도만 계산(없으면 '상담 때 계산')
+        "bond_region": cfg.get("bond_region") or ("충북" if re.search(r"충청북도|충북", cfg.get("region_official", "")) else ""),
         "eyebrow": cfg.get("eyebrow") or f"{cfg['region']} 자동차 영업사원",
         "years": cfg["years"],
         "tagline": cfg["tagline"],
@@ -935,7 +937,7 @@ def main():
         (DIST / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
     else:
         (DIST / "robots.txt").write_text(
-            f"User-agent: *\nAllow: /\nDisallow: /admin.html\nSitemap: {site}/sitemap.xml\n"
+            f"User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /q.html\nSitemap: {site}/sitemap.xml\n"
             + (f"#DaumWebMasterTool:{cfg['daum_verification']}\n" if cfg.get("daum_verification") else ""),  # 다음 웹마스터도구 소유 확인
             encoding="utf-8")
 
@@ -948,6 +950,14 @@ def main():
         "name": escape(cfg["name"]), "site": site, "track": cfg.get("track_url", "").rstrip("/"),
         "repo": repo, "branch": cfg.get("admin_branch", "main"),
         "key": "car_admin_" + re.sub(r"\W", "_", repo or site),
+    }), encoding="utf-8")
+    # 손님별 견적 페이지(11/30): 한 장짜리 틀, 견적 내용은 car-track 서버에서 q.html?k=열쇠 로 읽어 그린다. 검색 제외.
+    kakao = safe_url(cfg.get("kakao_url", ""))
+    (DIST / "q.html").write_text(render(tpl("quote.html"), {
+        "theme": theme, "theme_color": common["theme_color"], "name": escape(cfg["name"]), "brand": escape(cfg.get("brand", "")),
+        "phone": escape(cfg["phone"]), "phone_link": f"tel:{phone_digits}", "phone_digits": phone_digits,
+        "kakao_btn": f'<a class="btn btn-line" href="{escape(kakao)}" target="_blank" rel="noopener">카카오톡</a>' if kakao else "",
+        "track_url": cfg.get("track_url", "").rstrip("/"), "site_id": common["site_id"], "bond_region": common["bond_region"],
     }), encoding="utf-8")
     if repo and (ROOT / "admin-key.json").exists():  # 토큰을 비밀번호로 잠근 파일
         shutil.copy2(ROOT / "admin-key.json", DIST / "admin-key.json")

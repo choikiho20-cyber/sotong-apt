@@ -112,17 +112,10 @@
   animation: mx-aurora 18s ease-in-out infinite alternate; }
 @keyframes mx-aurora { from { transform: translate3d(-4%, -2%, 0) rotate(0deg); } to { transform: translate3d(4%, 3%, 0) rotate(8deg); } }
 
-/* ---------- 계산기: 숫자가 굴러 올라가고 원금·이자 막대가 차오른다 ---------- */
-.mx .calc-bar, .mx .calc-legend { grid-column: 1 / -1; }
-.mx .calc-bar { display: flex; height: 10px; margin-top: 14px; background: var(--line-soft); overflow: hidden; }
-.mx .calc-bar i { display: block; height: 100%; transform-origin: 0 50%; transform: scaleX(0);
-  transition: transform 1s cubic-bezier(.16, 1, .3, 1); }
-.mx .calc-bar .p { background: var(--text); }
-.mx .calc-bar .r { background: var(--gold); transition-delay: .25s; }
-.mx .calc-legend { display: flex; gap: 18px; margin-top: 8px; font-size: 12.5px; color: var(--mute); }
-.mx .calc-legend b { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; }
-.mx .calc-out strong { display: inline-block; transition: transform .35s ease; }
-.mx .calc-out.bump strong { transform: scale(1.06); }
+/* ---------- 계산기: 원금·이자 막대가 차오른다 (막대는 계산할 때마다 새로 그려져 매번 차오른다) ---------- */
+.mx .calc-bar i { animation: mx-grow 1s cubic-bezier(.16, 1, .3, 1) both; }
+.mx .calc-bar .r { animation-delay: .25s; }
+@keyframes mx-grow { from { transform: scaleX(0); } }
 
 /* ---------- 진행 단계: 단계 사이 선이 그어지고 번호가 튄다 ---------- */
 .mx .steps { position: relative; }

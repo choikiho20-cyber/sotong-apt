@@ -50,7 +50,9 @@
       data.consent = data.consent === "on"; // 개인정보 수집 동의 여부를 기록으로 남긴다
       // 숨겨진 칸(법인·시승 전용)은 빼고, 채운 칸만. 차종·날짜가 빠지면 되묻는 왕복이 생긴다.
       var LABEL = { inquiry_type: "구분", name: "성함", phone: "연락처", company: "회사", qty: "대수",
-        deadline: "시기", visit_date: "희망 날짜", visit_time: "시간대", model: "차종", message: "내용" };
+        deadline: "시기", visit_date: "희망 날짜", visit_time: "시간대", visit_kind: "방식", visit_place: "시승 장소",
+        model: "차종", trade: "타던 차 정리", trade_car: "타던 차", trade_km: "주행거리", message: "내용" };
+      if (data.trade) data.trade = "희망";
       var lines = ["[홈페이지 문의]"];
       Object.keys(LABEL).forEach(function (k) {
         var el = form.elements[k];

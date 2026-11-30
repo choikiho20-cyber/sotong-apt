@@ -86,33 +86,37 @@
 <section class="sec" id="calc">
   <div class="wrap narrow">
     <p class="eyebrow">Calculator</p>
-    <h2 class="sec-title reveal">할부로 하면 한 달에 얼마인가요?</h2>
-    <p class="sec-desc reveal">차량 가격에서 선수금을 뺀 금액을 기간과 금리로 나눈 원리금 균등 상환 금액입니다. 금리는 금융사 심사에 따라 달라지므로, 숫자를 넣어 대략을 보신 뒤 정확한 조건은 저에게 물어보십시오.</p>
-    <form id="calc-form" class="calc reveal">
+    <h2 class="sec-title reveal">실제로 내는 돈은 얼마인가요?</h2>
+    <p class="sec-desc reveal">차값만 보고 오시면 계약 때 놀라십니다. 취득세·감면·보조금을 넣은 실제 금액과 할부 월 납입금, 매년 자동차세까지 한 번에 계산합니다. 정확한 조건은 저에게 물어보십시오.</p>
+    <div class="calc-mode" role="tablist" aria-label="계산 방식">
+      <button type="button" class="calc-tab is-on" role="tab" aria-selected="true" data-mode="price">차값으로 계산</button>
+      <button type="button" class="calc-tab" role="tab" aria-selected="false" data-mode="budget">월 납입금으로 찾기</button>
+    </div>
+    <form id="calc-form" class="calc" data-bond="{{bond_region}}">
       <label>차종 <input name="model" list="model-list" placeholder="선택하지 않아도 됩니다"></label>
       <datalist id="model-list">{{model_options}}</datalist>
-      <label>차량 가격 (만 원) <input name="price" inputmode="numeric" placeholder="예) 4200"></label>
+      <label class="m-price">차량 가격 (만 원) <input name="price" inputmode="numeric" placeholder="예) 4200"></label>
+      <label class="m-budget" hidden>한 달에 낼 수 있는 돈 (만 원) <input name="monthly" inputmode="numeric" placeholder="예) 60"></label>
+      <label>차 종류
+        <select name="kind"><option value="car">일반 승용</option><option value="light">경차 (1,000cc 미만)</option><option value="hev">하이브리드</option><option value="ev">전기차</option><option value="fcev">수소차</option></select>
+      </label>
+      <label class="cc-row">배기량 (cc) <input name="cc" inputmode="numeric" placeholder="예) 2497 · 몰라도 됩니다"></label>
       <label>선수금 (만 원) <input name="down" inputmode="numeric" placeholder="없으면 0"></label>
       <label>기간
         <select name="months"><option>12</option><option>24</option><option selected>36</option><option>48</option><option>60</option></select>
       </label>
       <label>연 금리 (%) <input name="rate" inputmode="decimal" placeholder="예) 4.9"></label>
-      <p class="calc-out" aria-live="polite">차량 가격과 금리를 넣으면 월 납입금이 계산됩니다.</p>
+      <label>18세 미만 자녀
+        <select name="kids"><option value="0">해당 없음</option><option value="2">2명</option><option value="3">3명 이상</option></select>
+      </label>
+      <label class="sub-row" hidden>보조금 합계 (만 원) <input name="subsidy" inputmode="numeric" placeholder="국비+지방비">
+        <small class="field-hint">우리 동네 보조금은 <a href="https://ev.or.kr" target="_blank" rel="noopener">무공해차 통합누리집</a>에서 보시거나 저에게 물어보세요.</small></label>
+      <label>탁송·번호판 등 (만 원) <input name="etc" inputmode="numeric" placeholder="모르면 비워 두세요"></label>
+      <div class="calc-out" aria-live="polite"></div>
       <button class="btn btn-line" type="submit" data-ev="calc">이 조건으로 상담하기</button>
     </form>
-    <p class="legal">계산 결과는 참고용이며 실제 금리·한도·월 납입금은 금융사 심사 결과에 따라 달라집니다.</p>
+    <p class="legal">참고용 계산입니다. 취득세는 부가세를 뺀 금액의 7%(경차 4%)이고 경차·전기·수소차·다자녀 감면을 반영했습니다(지방세법 제12조, 지방세특례제한법 제22조의2·제66조·제67조, 감면이 겹치면 큰 것 하나). 다자녀 감면 한도는 6인승 이하 기준이며 7인승 이상·장애인 감면은 상담 때 확인해 드립니다. 감면을 받으면 다른 세금이 일부 붙을 수 있어 정확한 금액은 계약 때 확정됩니다. 할부 금리·한도·월 납입금은 금융사 심사 결과에 따라 달라집니다.</p>
     {{finance_notice}}
-
-    <h3 class="calc-sub reveal">1년 자동차세는 얼마인가요?</h3>
-    <p class="sec-desc reveal">개인 승용차는 배기량 1cc마다 1,000cc 이하 80원, 1,600cc 이하 140원, 1,600cc 초과 200원이고, 여기에 지방교육세 30%가 붙습니다. 전기·수소차는 배기량과 관계없이 10만 원에 교육세 3만 원입니다.</p>
-    <form id="tax-form" class="calc reveal">
-      <label>연료
-        <select name="fuel"><option value="ice">가솔린·디젤·LPG·하이브리드</option><option value="ev">전기·수소</option></select>
-      </label>
-      <label>배기량 (cc) <input name="cc" inputmode="numeric" placeholder="예) 2497"></label>
-      <p class="calc-out" aria-live="polite">배기량을 넣으면 1년 자동차세가 계산됩니다.</p>
-    </form>
-    <p class="legal">비영업용 승용차 기준(지방세법 제127조)입니다. 3년차부터 차령에 따라 줄어들고, 승합·화물·영업용은 세율이 다릅니다.</p>
   </div>
 </section>
 
@@ -183,11 +187,22 @@
       <label class="visit-only" hidden>시간대
         <select name="visit_time"><option>오전</option><option>오후</option><option>저녁</option><option>아무 때나</option></select>
       </label>
+      <!-- 11/30 시승 개선: 동승·단독·찾아가는 시승을 처음부터 갈라 받는다 (현대·제네시스 방식) -->
+      <label class="visit-only" hidden>어떻게 보실까요
+        <select name="visit_kind" id="visit-kind"><option>전시장 방문 상담</option><option>시승 — 같이 타기(동승)</option><option>시승 — 혼자 타 보기(단독)</option><option>집·회사 앞 시승 희망</option></select>
+        <small class="field-hint">시승은 운전면허증이 있어야 합니다. 시승 가능한 나이·차종·코스는 전시장 사정에 따라 달라 확정 연락 때 안내해 드립니다.</small>
+      </label>
+      <label class="visit-only place-only" hidden>시승 받으실 곳 <input name="visit_place" placeholder="예) 제천시청 근처 / 회사 주차장"></label>
       <label>관심 차종 <input name="model" id="inq-model" list="model-list" placeholder="아직 못 정하셨으면 비워두셔도 됩니다"></label>
       <label>궁금한 내용
         <textarea name="message" rows="3" placeholder="예) 출고까지 얼마나 걸리는지 궁금합니다"></textarea>
         <small class="field-hint">타이핑이 번거로우시면 키보드의 마이크 버튼을 눌러 말로 입력하셔도 됩니다.</small>
       </label>
+      <!-- 11/30 타던 차: 사진은 카톡으로. 매입 '알선'은 매매업 등록 사항(자동차관리법 제2조·제79조)이라 등록 상사 시세 안내까지만 -->
+      <label class="check"><input type="checkbox" name="trade" id="trade"><span>타던 차 정리도 같이 상담받고 싶습니다</span></label>
+      <label class="trade-only" hidden>타던 차 <input name="trade_car" placeholder="예) 2019 쏘렌토 디젤"></label>
+      <label class="trade-only" hidden>주행거리 (km) <input name="trade_km" inputmode="numeric" placeholder="예) 82000"></label>
+      <p class="field-hint trade-only" hidden>사진은 연락드릴 때 카톡으로 받겠습니다. 타던 차는 등록된 중고차 매매상사의 시세를 받아 보실 수 있게 안내해 드립니다.</p>
       <label class="consent">
         <input type="checkbox" name="consent" required>
         <span>상담 답변을 위해 성함과 연락처를 수집하는 데 동의합니다. 답변이 끝나면 파기합니다.</span>
@@ -230,6 +245,7 @@
 
 <div class="progress" id="progress" aria-hidden="true"></div>
 <script src="assets/track.js" defer></script>
+<script src="assets/price.js" defer></script>
 <script src="assets/motion.js" defer></script>
 <script>
 const slow = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -325,11 +341,20 @@ document.querySelectorAll('.card').forEach(c => ['pointermove', 'pointerdown'].f
     tabs.forEach(t => t.classList.toggle('is-on', t.dataset.mode === mode));
     only.forEach(el => { el.hidden = mode !== 'fleet'; });
     visitOnly.forEach(el => { el.hidden = mode !== 'visit'; });
+    place();
     if (type) type.value = TYPE[mode];
     if (title) title.textContent = TEXT[mode][0];
     if (desc) desc.textContent = TEXT[mode][1];
   }
 
+  // 집·회사 앞 시승일 때만 장소 칸, 타던 차 체크일 때만 차 정보 칸
+  const kind = document.getElementById('visit-kind'), trade = document.getElementById('trade');
+  function place() {
+    const p = form.querySelector('.place-only');
+    if (p) p.hidden = form.querySelector('.visit-only').hidden || !/집/.test(kind.value);
+  }
+  kind?.addEventListener('change', place);
+  trade?.addEventListener('change', () => form.querySelectorAll('.trade-only').forEach(el => { el.hidden = !trade.checked; }));
   tabs.forEach(t => t.addEventListener('click', () => set(t.dataset.mode)));
   // 히어로의 '법인·대량 문의' 버튼 — 폼으로 내려가면서 법인 모드로 바꿔 둔다
   document.querySelectorAll('[data-fleet]').forEach(a =>
@@ -403,58 +428,6 @@ document.querySelectorAll('.card').forEach(c => ['pointermove', 'pointerdown'].f
   document.querySelectorAll('[data-model]').forEach(a => a.addEventListener('click', function () {
     field.value = a.dataset.model;
   }));
-})();
-
-// 할부 계산기 — 원리금 균등 상환. 숫자만 넣으면 바로 계산되고, '이 조건으로 상담'은 그 숫자를 문의 폼에 옮겨 적는다.
-(function () {
-  const f = document.getElementById('calc-form');
-  if (!f) return;
-  const out = f.querySelector('.calc-out');
-  const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
-  const num = el => parseFloat(String(el.value).replace(/[^\d.]/g, ''));
-  let summary = '';
-  function calc() {
-    const price = num(f.price) * 1e4, down = (num(f.down) || 0) * 1e4;
-    const n = +f.months.value, rate = num(f.rate), p = price - down;
-    if (!(p > 0) || !isFinite(rate)) {
-      out.textContent = '차량 가격과 금리를 넣으면 월 납입금이 계산됩니다.';
-      summary = ''; return;
-    }
-    const r = rate / 100 / 12;
-    const m = r ? p * r / (1 - Math.pow(1 + r, -n)) : p / n;
-    out.innerHTML = '월 약 <strong>' + won(m) + '</strong> · ' + n + '개월 이자 합계 약 ' + won(m * n - p);
-    summary = '[할부 계산] 차량가 ' + num(f.price) + '만 원, 선수금 ' + (num(f.down) || 0) + '만 원, ' +
-      n + '개월, 연 ' + rate + '% → 월 약 ' + won(m);
-  }
-  f.addEventListener('input', calc);
-  f.addEventListener('submit', e => {
-    e.preventDefault();
-    const msg = document.querySelector('#inq-form textarea[name="message"]');
-    const model = document.getElementById('inq-model');
-    if (msg && summary) msg.value = summary + (msg.value ? '\n' + msg.value : '');
-    if (model && f.model.value) model.value = f.model.value;
-    document.getElementById('contact').scrollIntoView({ behavior: slow ? 'auto' : 'smooth' });
-  });
-})();
-
-// 자동차세 — 지방세법 제127조 비영업용 승용. 세율 구간이 법에 정해져 있어 계산이 정확히 나온다.
-(function () {
-  const f = document.getElementById('tax-form');
-  if (!f) return;
-  const out = f.querySelector('.calc-out');
-  const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
-  function calc() {
-    const ev = f.fuel.value === 'ev';
-    f.cc.closest('label').hidden = ev;
-    const cc = parseFloat(String(f.cc.value).replace(/[^\d.]/g, ''));
-    let tax;
-    if (ev) tax = 100000;
-    else if (cc > 0) tax = cc * (cc <= 1000 ? 80 : cc <= 1600 ? 140 : 200);
-    else { out.textContent = '배기량을 넣으면 1년 자동차세가 계산됩니다.'; return; }
-    out.innerHTML = '1년 약 <strong>' + won(tax * 1.3) + '</strong> · 자동차세 ' + won(tax) + ' + 지방교육세 ' + won(tax * 0.3);
-  }
-  f.addEventListener('input', calc);
-  f.addEventListener('submit', e => e.preventDefault());
 })();
 
 // 이달 조건은 기한이 지나면 다시 빌드하지 않아도 화면에서 내려간다.
