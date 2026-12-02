@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+{{robots_meta}}
+<title>보험 이야기 전체 글 {{post_count}}편 — {{region}} 보험설계사 {{name}}</title>
+<meta name="description" content="보험금 청구 서류, 청구 기한, 실손보험 전환, 숨은 보험금처럼 상담에서 자주 받는 질문을 {{region}} 보험설계사 {{name}}이(가) 글로 정리했습니다. 전체 {{post_count}}편.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="{{site_url}}/blog">
+<meta property="og:title" content="보험 이야기 전체 글 — 보험설계사 {{name}}">
+<meta property="og:description" content="상담에서 자주 받는 질문을 글로 정리했습니다. 전체 {{post_count}}편.">
+<meta property="og:image" content="{{og_image}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{site_url}}/blog">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">{{blog_jsonld}}</script>
+</head>
+<body data-track="{{track_url}}">
+{{notice_bar}}
+{{topnav}}
+<main>
+<section class="sec blog-page" id="posts">
+  <a class="back" href="./">&larr; {{name}} 홈으로</a>
+  <p class="sec-label">알아두면 좋은 이야기</p>
+  <h1 class="sec-title">상담에서 가장 자주 받는 질문들을 글로 정리했습니다</h1>
+  <p class="sec-desc">전체 {{post_count}}편 · 최신 글이 위에 있습니다. 읽으면서 내 이야기 같다는 생각이 드시면 <a href="./#contact">물어보셔도 됩니다</a>. 비용은 들지 않습니다.</p>
+  <div class="post-list">{{posts_all}}</div>
+</section>
+</main>
+<footer>
+  <p class="foot-name">보험설계사 {{name}}</p>
+  <p>{{region}} · {{phone}}</p>
+  <p class="legal">본 페이지의 글은 보험 제도와 절차에 대한 일반적인 정보 제공을 목적으로 하며, 특정 상품의 가입 권유가 아닙니다.</p>
+  {{disclosure}}
+  <p class="legal"><a href="./">{{name}} 홈페이지 전체 보기</a></p>
+</footer>
+{{sns_dock}}
+<script src="assets/track.js" defer></script>
+<script src="assets/sns-dock.js" defer></script>
+</body>
+</html>

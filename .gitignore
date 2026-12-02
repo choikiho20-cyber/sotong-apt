@@ -6,3 +6,4 @@ README.md
 명단.csv
 __pycache__/
 .wrangler/
+!engine/*/README.md

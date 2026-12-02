@@ -1,0 +1,32 @@
+{
+  "life": [
+    { "name": "삼성생명", "url": "https://www.samsunglife.com/individual/mysamsunglife/insurance/internet/MDP-MYINT020110M" },
+    { "name": "한화생명", "url": "https://www.hanwhalife.com/static/main/myPage/insurance/accident/MY_INAP000_P10000.htm" },
+    { "name": "교보생명", "url": "https://www.kyobo.com/dgt/web/dti/insurance/accInq/intro" },
+    { "name": "신한라이프", "url": "https://www.shinhanlife.co.kr/hp/cdhf0020t01.do" },
+    { "name": "NH농협생명", "url": "https://www.nhlife.co.kr/ho/cc/HOCC0042M00.nhl" },
+    { "name": "KB라이프생명", "url": "https://www.kblife.co.kr/customer-center/benefitClaimMethod.do" },
+    { "name": "미래에셋생명", "url": "https://life.miraeasset.com/home/index.do#MO-HO-030501-010000" },
+    { "name": "동양생명", "url": "https://www.myangel.co.kr" },
+    { "name": "흥국생명", "url": "https://www.heungkuklife.co.kr/cyber/accident/Accident_File_Info.do" },
+    { "name": "DB생명", "url": "https://www.idblife.com/support/guide/acbf_clm" },
+    { "name": "메트라이프생명", "url": "https://cyber.metlife.co.kr/claim/billNotice" },
+    { "name": "AIA생명", "url": "https://www.aia.co.kr/ko/customer-support/customer-guide/insurance-guide/insurance-payment-procedure.html" },
+    { "name": "라이나생명", "url": "https://www.lina.co.kr/cyber/accident-insurance/accident-insurance-info" },
+    { "name": "ABL생명", "url": "https://abllife.co.kr/st/custDesk/insSrvcGudn/acdtInsmClamGudn/acdtInsmClamGudn1?page=index" }
+  ],
+  "general": [
+    { "name": "삼성화재", "url": "https://www.samsungfire.com/vh/page/VH.HPCLA001.do" },
+    { "name": "현대해상", "url": "https://direct.hi.co.kr/service.do?m=fdfa7f3cc0" },
+    { "name": "DB손해보험", "url": "https://www.idbins.com/FWCLAV1076.do?rUrl=%2FFWCLAV1079.do" },
+    { "name": "KB손해보험", "url": "https://www.kbinsure.co.kr/CG212010002.ec" },
+    { "name": "메리츠화재", "url": "https://www.meritzfire.com/compensation.do" },
+    { "name": "한화손해보험", "url": "https://www.hwgeneralins.com/fplaza/compensation/charge00.do" },
+    { "name": "NH농협손해보험", "url": "https://www.nhfire.co.kr/customer/guide/insuranceClaimGuide.nhfire" },
+    { "name": "흥국화재", "url": "https://www.heungkukfire.co.kr/FRW/compensation/accidentInfo.do" },
+    { "name": "롯데손해보험", "url": "https://www.lotteins.co.kr" },
+    { "name": "하나손해보험", "url": "https://www.hanainsure.co.kr/w/claim/healthReward/accidentReceipt" },
+    { "name": "캐롯손해보험", "url": "https://www.carrotins.com/mobile/reward/claim/apply/" },
+    { "name": "AXA손해보험", "url": "https://www.axa.co.kr/cms/claim/cyms0402/cyms040207/CMKCLM08M01_CMS001.html" }
+  ]
+}

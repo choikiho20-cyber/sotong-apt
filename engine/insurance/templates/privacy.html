@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>개인정보처리방침 — 보험설계사 {{name}}</title>
+<meta name="description" content="보험설계사 {{name}} 홈페이지가 상담 문의로 받는 개인정보의 항목·목적·보유 기간과 정보주체의 권리를 안내합니다.">
+<link rel="canonical" href="{{site_url}}/privacy">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"개인정보처리방침","url":"{{site_url}}/privacy","inLanguage":"ko"}</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.policy { max-width: 680px; margin: 0 auto; padding: 48px 24px 60px; }
+.policy h1 { font-size: 26px; margin: 12px 0 20px; }
+.policy h2 { font-size: 17px; margin: 28px 0 8px; }
+.policy p, .policy li { font-size: 15px; line-height: 1.75; }
+.policy ul { margin: 6px 0 0 20px; }
+.back { font-weight: 700; font-size: 14px; text-decoration: none; }
+</style>
+</head>
+<body>
+<main class="policy">
+  <a class="back" href="./">&larr; {{name}} 홈으로</a>
+  <h1>개인정보처리방침</h1>
+  <p>보험설계사 {{collector}}(이하 "설계사")는 이 홈페이지의 상담 문의로 받은 개인정보를 아래와 같이 처리합니다.</p>
+
+  <h2>1. 수집하는 항목과 목적</h2>
+  <ul>
+    <li>항목: 성함, 연락처, 문의 내용</li>
+    <li>목적: 문의하신 내용에 대한 상담 답변 연락</li>
+  </ul>
+
+  <p>이와 별도로, 어느 페이지·광고로 들어와 전화·카카오톡·문의 버튼을 몇 번 눌렀는지 <b>횟수만</b> 셉니다. 이름·연락처·IP 주소 등 개인을 알아볼 수 있는 정보는 담기지 않습니다.</p>
+
+  <h2>2. 보유 기간과 파기</h2>
+  <p>상담 답변이 끝나면 지체 없이 파기합니다. 다만 상담이 보험계약으로 이어지는 경우에는 관계 법령에서 정한 기간 동안 보관합니다.</p>
+
+  <h2>3. 제3자 제공</h2>
+  <p>수집한 개인정보를 제3자에게 제공하지 않습니다. 보험 가입 권유 목적의 명단으로 쓰거나 판매하지 않습니다.</p>
+
+  <h2>4. 처리 위탁</h2>
+  <p>{{processor}}</p>
+
+  <h2>5. 정보주체의 권리</h2>
+  <p>언제든지 본인의 개인정보 열람, 정정, 삭제, 처리 정지를 요청하실 수 있습니다. 아래 연락처로 말씀해 주시면 지체 없이 처리합니다.</p>
+
+  <h2>6. 개인정보 보호 책임자</h2>
+  <p>보험설계사 {{collector}} · {{phone}}</p>
+</main>
+<footer>
+  <p class="foot-name">보험설계사 {{name}}</p>
+  <p>{{region}} · {{phone}}</p>
+  {{disclosure}}
+</footer>
+</body>
+</html>
