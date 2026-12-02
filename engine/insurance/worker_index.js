@@ -4,6 +4,7 @@
 //   /tools/api/<창구>      문 안. 구독 쿠키(tools_auth, Path=/tools)가 있어야 닿는다 — AI 요금·공유 상품 서랍은 구독자만(12/2 보안 검토).
 //                         그 뒤 창구 자체 열쇠(설계사 본인 구글 키 또는 도구 비밀번호, functions/api/_gate.js)는 그대로.
 import gate from './tools_gate.js';
+import * as assistant from './api/assistant.js';   // 상담 도우미·녹취 정리(12/2)
 import * as coverage from './api/coverage.js';
 import * as drawer from './api/drawer.js';
 import * as extract from './api/extract.js';
@@ -12,7 +13,7 @@ import * as narrate from './api/narrate.js';
 import * as track from './api/track.js';
 import * as tts from './api/tts.js';
 
-const TOOL_API = { coverage, drawer, extract, keycheck, narrate, tts };
+const TOOL_API = { assistant, coverage, drawer, extract, keycheck, narrate, tts };
 const call = (mod, request, env) => {
   const fn = mod['onRequest' + request.method[0] + request.method.slice(1).toLowerCase()] || mod.onRequest;
   return fn ? fn({ request, env }) : new Response('Method Not Allowed', { status: 405 });

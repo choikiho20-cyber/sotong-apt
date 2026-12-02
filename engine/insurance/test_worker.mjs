@@ -15,7 +15,11 @@ r = await worker.fetch(req('/tools/', { method: 'POST', body: new URLSearchParam
 assert.equal(r.status, 303); const jar = r.headers.get('Set-Cookie').split(';')[0];
 r = await worker.fetch(req('/tools/api/keycheck', { headers: { Cookie: jar, 'x-gemini-key': 'AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKE' } }), env);
 assert.equal(r.status, 200); assert.equal(hit.length, 1); assert.match(hit[0], /generativelanguage\.googleapis\.com/);
-console.log('A 통과 — /tools/api/* 는 문 안(쿠키 없으면 401, 있으면 창구)');
+r = await worker.fetch(req('/tools/api/assistant', { method: 'POST', headers: { Cookie: jar, 'x-gemini-key': 'AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKE', 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'consult', text: '짧음' }) }), env);
+assert.equal(r.status, 400); assert.match((await r.json()).error, /20자/);   // 창구까지 닿아 자체 검사가 돈다(AI 호출 전)
+r = await worker.fetch(req('/tools/api/assistant', { method: 'POST', headers: { Cookie: jar, 'x-gemini-key': 'AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKE', 'content-type': 'application/json' }, body: JSON.stringify({ text: '고객 상황 설명이 충분히 길어서 통과 901231-1234567 주민번호 포함' }) }), env);
+assert.equal(r.status, 400); assert.match((await r.json()).error, /주민등록번호/);
+console.log('A 통과 — /tools/api/* 는 문 안(쿠키 없으면 401, 있으면 창구) · assistant 창구 자체 검사');
 r = await worker.fetch(req('/api/track', { method: 'POST', body: JSON.stringify({ type: 'visit', path: '/claim' }) }), env);
 assert.equal(r.status, 204);
 r = await worker.fetch(req('/api/track?days=7'), env); assert.equal(r.status, 401);   // 성적표 보기는 자체 열쇠(도구 비밀번호·설계사 키) 없으면 닫힘

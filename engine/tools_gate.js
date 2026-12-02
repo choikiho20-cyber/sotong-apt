@@ -42,6 +42,8 @@ async function sha(s) {
   return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
 const today = () => Math.floor(Date.now() / 86400000);
+// 문 로그인은 폼(form) POST 만 — JSON POST 는 문 안 창구(/tools/api/*, 보험 단지)로 가는 요청이라 쿠키 검사로 넘긴다(12/2)
+const isForm = r => /^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(r.headers.get('Content-Type') || '');
 // 글해줌 서버에 묻는다. password 가 있으면 로그인, 없으면 key 로 구독 상태만.
 async function ask(env, email, password) {
   if (!env.TOOLS_API_KEY) return { ok: false, reason: '설정이 아직 안 됐습니다(TOOLS_API_KEY). 운영자에게 문의하세요.' };
@@ -163,7 +165,7 @@ export default {
     if (env.TOOLS_PASSWORD) {                           // 단순 비밀번호 문(견본·시연). 팔 때는 이 변수를 지운다.
       const tok = await sha('corp-tools-v1:' + env.TOOLS_PASSWORD);
       const FORM_PW_T = FORM_PW + trialLink(env);
-      if (request.method === 'POST') {
+      if (request.method === 'POST' && isForm(request)) {
         if (blocked(ip)) return gate(TOO_MANY, 429, FORM_PW_T);
         const form = await request.formData();
         if (String(form.get('pw') || '') !== env.TOOLS_PASSWORD) { failed(ip); return gate('비밀번호가 틀렸습니다.', 401, FORM_PW_T); }
@@ -174,7 +176,7 @@ export default {
       const c = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)tools_auth=([a-f0-9]+)(?:;|$)/);
       return c && c[1] === tok ? env.ASSETS.fetch(request) : gate('', 401, FORM_PW_T);
     }
-    if (request.method === 'POST') {
+    if (request.method === 'POST' && isForm(request)) {
       if (blocked(ip)) return gate(TOO_MANY, 429);
       const form = await request.formData();
       const email = String(form.get('email') || '').trim().toLowerCase();

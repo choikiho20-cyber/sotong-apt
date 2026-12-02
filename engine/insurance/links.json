@@ -1,0 +1,12 @@
+[
+  {"group": "조회", "label": "내보험찾아줌 — 가입 보험·숨은 보험금", "url": "https://cont.insure.or.kr", "mark": "찾아"},
+  {"group": "조회", "label": "심평원 — 내 진료정보 열람(알릴의무 자료)", "url": "https://www.hira.or.kr", "mark": "심평"},
+  {"group": "조회", "label": "보험다모아 — 상품·보험료 비교 공시", "url": "https://e-insmarket.or.kr", "mark": "다모"},
+  {"group": "조회", "label": "e클린보험서비스 — 설계사 등록·이력 조회", "url": "https://eclean.knia.or.kr", "mark": "클린"},
+  {"group": "조회", "label": "금융소비자정보포털 파인", "url": "https://fine.fss.or.kr", "mark": "파인"},
+  {"group": "공시·법령", "label": "생명보험협회 공시실", "url": "https://pub.insure.or.kr", "mark": "생보"},
+  {"group": "공시·법령", "label": "손해보험협회 공시실", "url": "https://kpub.knia.or.kr", "mark": "손보"},
+  {"group": "공시·법령", "label": "국가법령정보센터 — 보험업법·상법·표준약관", "url": "https://www.law.go.kr", "mark": "법령"},
+  {"group": "공시·법령", "label": "국민건강보험공단 — 본인부담상한·건강검진", "url": "https://www.nhis.or.kr", "mark": "건보"},
+  {"group": "공시·법령", "label": "정부24 — 서류 발급", "url": "https://www.gov.kr", "mark": "정부"}
+]

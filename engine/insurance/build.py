@@ -343,6 +343,18 @@ _TOOL_SEC = {
                 '<path d="M4 10v4h3l6 4V6L7 10z"/><path class="i-wave w1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="i-wave w2" d="M18.5 7a7 7 0 0 1 0 10"/>'),
     "전산": ("slate", "회사 전산으로 바로 갑니다",
            '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><path class="i-scan" d="M6 8h12"/>'),
+    "고객·청구 관리": ("teal", "고객·계약·상담 기록과 청구 진행을 이 기기 안에 — 만기·생일 알림, 백업",
+                 '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path class="i-page" d="M15 5h5M15 9h5M15 13h3"/><path class="i-scan" d="m17 17 1.5 1.5 3-3"/>'),
+    "계산기": ("orange", "후유장해 보험금(지급률 합산)과 면책·감액·시효 날짜를 바로",
+             '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><g class="i-bar b1"><path d="M8.5 12h1M8.5 15.5h1"/></g><g class="i-bar b2"><path d="M11.5 12h1M11.5 15.5h1"/></g><path class="i-pulse-plus" d="M15.5 11v5M13 13.5h5"/>'),
+    "문구": ("pink", "안부·생일·만기·청구 안내 문구를 이름만 넣어 복사 — 광고는 법 틀 자동",
+           '<path d="M4 5h16v11H9l-5 4z"/><path class="i-page" d="M8 9h8M8 12h5"/>'),
+    "상담 도우미": ("indigo", "고객 상황을 적으면 상담 흐름·질문·보장 우선순위·예상 반론을 정리",
+               '<circle cx="12" cy="12" r="8"/><path class="i-pulse-plus" d="M12 8v4l3 2"/>'),
+    "녹취 정리": ("green", "상담 녹음을 이 기기 안에서 글자로 바꿔 요약·할 일·코칭으로",
+              '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/><path class="i-wave w1" d="M19 8a4 4 0 0 1 0 6"/>'),
+    "실무 링크": ("slate", "조회·공시·법령 사이트 바로가기",
+              '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'),
     "자료": ("green", "협회 공시실·금감원 자료실입니다",
            '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path class="i-page" d="M9 7h7M9 10h5"/>'),
 }
@@ -893,11 +905,13 @@ def main():
     dis_page.write_text(dis_page.read_text(encoding="utf-8").replace("{{planner}}", f"보험설계사 {cfg['name']}").replace("{{phone}}", cfg["phone"]), encoding="utf-8")
     tools_links += ("<h2>알릴의무 정리</h2><div class='tool-links'><a href='disclosure/'>진료기록 → 알릴의무 정리 — 심평원 PDF 넣으면 입원·수술·투약 기간별 표와 질문별 검토 후보</a></div>")
     # 12/2 상품 비교 제안서(tools_src/compare) · 질병·치료비 상담(tools_src/disease, data/*.json 자료 창고)
-    for name in ("compare", "disease"):
+    # 12/2 4단계(코비 대비 빈칸): crm 고객·청구 관리 · calc 후유장해·면책 계산기 · messages 문구 · assistant 상담 도우미 · recording 녹취 정리 · common 공용 조각
+    for name in ("compare", "disease", "common", "crm", "calc", "messages", "assistant", "recording"):
         shutil.copytree(TOOLS / "web" / name, DIST / "tools" / name, ignore=shutil.ignore_patterns("test_*", "*.py", "*.md", "_test"))
         pg = DIST / "tools" / name / "index.html"
         if pg.exists():
-            pg.write_text(pg.read_text(encoding="utf-8").replace("{{planner}}", f"보험설계사 {cfg['name']}").replace("{{phone}}", cfg["phone"]), encoding="utf-8")
+            pg.write_text(pg.read_text(encoding="utf-8").replace("{{planner}}", cfg["name"] if name == "messages" else f"보험설계사 {cfg['name']}").replace("{{phone}}", cfg["phone"]), encoding="utf-8")
+    (DIST / "tools" / "crm" / "insurers.json").write_text(json.dumps([i["name"] for i in insurers["general"] + insurers["life"]], ensure_ascii=False), encoding="utf-8")   # 청구 진행의 보험사 고르기
     dz = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((DIST / "tools" / "disease" / "data").glob("*.json")) if not p.name.startswith("_")] if (DIST / "tools" / "disease" / "data").exists() else []
     (DIST / "tools" / "disease" / "data").mkdir(parents=True, exist_ok=True)
     (DIST / "tools" / "disease" / "data" / "index.json").write_text(json.dumps([{"id": d["id"], "name": d["name"], "group": d.get("group", ""), "kcd": d.get("kcd", []), "aliases": d.get("aliases", [])} for d in dz], ensure_ascii=False), encoding="utf-8")
@@ -906,6 +920,14 @@ def main():
     tools_links += ("<h2>실손 계산</h2><div class='tool-links'><a href='silson/'>실손 보험금 계산기 — 영수증 금액·사진으로 세대별 예상 보험금과 계산 근거</a></div>")
     tools_links += (f"<h2>보험금 청구</h2><div class='tool-links'><a href='claim/'>청구서 한 번에 작성 — 보험사·공제 {len(maps)}곳 양식 자동 채움·서명·카톡 보내기</a></div>")
     tools_links += ("<h2>보장 정리</h2><div class='tool-links'><a href='coverage/'>보장 정리표 만들기 — 증권·설계서 PDF를 넣으면 갈래별 한 장 정리</a></div>")
+    demo_q = "?demo" if not cfg.get("admin_repo") else ""   # 견본은 가상 자료가 채워진 화면으로(12/2)
+    tools_links += (f"<h2>고객·청구 관리</h2><div class='tool-links'><a href='crm/{demo_q}'>고객·청구 관리 — 고객·계약·상담 기록, 청구 진행함(서류 체크·상태), 만기·생일 달력 알림, 백업</a></div>")
+    tools_links += (f"<h2>상담 도우미</h2><div class='tool-links'><a href='assistant/{demo_q}'>상담 도우미 — 고객 상황을 적으면 상담 흐름·질문·보장 우선순위·예상 반론·조심할 말</a></div>")
+    tools_links += (f"<h2>녹취 정리</h2><div class='tool-links'><a href='recording/{demo_q}'>상담 녹취 정리 — 녹음을 기기 안에서 글자로, 요약·고객 니즈·할 일·코칭</a></div>")
+    tools_links += (f"<h2>계산기</h2><div class='tool-links'><a href='calc/{demo_q}'>후유장해·면책 기간 계산기 — 지급률 합산 보험금, 면책·감액·자살면책·고지 해지권·청구 시효 날짜</a></div>")
+    tools_links += (f"<h2>문구</h2><div class='tool-links'><a href='messages/{demo_q}'>카톡·문자 문구 만들기 — 안부·생일·만기·청구 안내, 광고는 (광고)·수신거부 자동</a></div>")
+    links = json.loads((ENGINE / "links.json").read_text(encoding="utf-8"))
+    tools_links += "<h2>실무 링크</h2><div class='tool-links'>" + "".join(f'<a href="{l["url"]}" target="_blank" rel="noopener">{l["label"]}</a>' for l in links) + "</div>"
     tools_links += ("<h2>홈페이지 관리</h2><div class='tool-links'><a href='../admin'>관리 화면 — 글·사진·첫 화면·공지·연락처·광고 페이지 직접 고치기"
                     + (" (견본: 저장 안 됨)" if not cfg.get("admin_repo") else "") + "</a></div>")
     # 광고 성적표 — 꼬리표·페이지별 방문·버튼 숫자(assets/stats.js → /api/track)
@@ -1020,7 +1042,9 @@ def main():
                "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/ https://static.cloudflareinsights.com/",   # Pages 방문 통계 beacon(법인 11/20)
         style="https://fonts.googleapis.com https://cdn.jsdelivr.net",
         font="data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
-        connect="blob: data: https://texttospeech.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com"
+        connect="blob: data: https://texttospeech.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com "
+                # 녹취 정리(tools/recording): transformers.js(jsdelivr) + Whisper 모델 파일(huggingface.co → cdn-lfs·xet 저장소로 넘김, 12/2)
+                "https://huggingface.co https://*.huggingface.co https://*.hf.co"
                 + (" " + track.group(0) if track else ""))
 
     # 「연락처에 저장」 vCard (11/21) — 서버 없이 파일 하나. 카톡 주소는 진짜일 때만 넣는다.
