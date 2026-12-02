@@ -939,7 +939,7 @@ def main():
     # 12/2 상품 비교 제안서(tools_src/compare) · 질병·치료비 상담(tools_src/disease, data/*.json 자료 창고)
     # 12/2 4단계(코비 대비 빈칸): crm 고객·청구 관리 · calc 후유장해·면책 계산기 · messages 문구 · assistant 상담 도우미 · recording 녹취 정리 · common 공용 조각
     for name in ("compare", "disease", "common", "crm", "calc", "messages", "assistant", "recording"):
-        shutil.copytree(TOOLS / "web" / name, DIST / "tools" / name, ignore=shutil.ignore_patterns("test_*", "*.py", "*.md", "_test"))
+        shutil.copytree(TOOLS / "web" / name, DIST / "tools" / name, ignore=shutil.ignore_patterns("test_*", "*.py", "*.md", "_test", "_watch*.json"))   # 감시 목록·기억은 내부용(확인일 _checked.json 만 화면에)
         pg = DIST / "tools" / name / "index.html"
         if pg.exists():
             pg.write_text(pg.read_text(encoding="utf-8").replace("{{planner}}", cfg["name"] if name == "messages" else f"보험설계사 {cfg['name']}").replace("{{phone}}", cfg["phone"]), encoding="utf-8")
