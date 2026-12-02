@@ -489,6 +489,36 @@ def write_worker(cfg, site):
     shutil.rmtree(src, ignore_errors=True)
 
 
+def write_pwa(cfg, site):
+    """업무 도구를 폰 홈 화면에 앱처럼(12/2 6단계, 코비는 PC 프로그램 — 우리는 폰). /tools/ 범위의 manifest + 빈 service worker(설치 조건만, 캐시 없음 — 문 뒤 화면을 남기지 않는다)
+    + 아이콘(이름 첫 글자). 도구 모든 쪽 머리에 manifest·theme-color·apple-touch-icon·등록 스크립트(assets/pwa.js)를 붙인다."""
+    from PIL import Image, ImageDraw, ImageFont
+    ch = cfg["name"][:1]
+    for size in (192, 512):
+        im = Image.new("RGBA", (size, size), (15, 23, 42, 255))
+        d = ImageDraw.Draw(im)
+        try: f = ImageFont.truetype(r"C:\Windows\Fonts\malgunbd.ttf" if sys.platform == "win32" else "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(size * .5))
+        except Exception: f = ImageFont.load_default()
+        d.rounded_rectangle([size * .08, size * .08, size * .92, size * .92], radius=int(size * .2), fill=(37, 99, 235, 255))
+        d.text((size / 2, size / 2), ch, font=f, fill=(255, 255, 255, 255), anchor="mm")
+        im.save(DIST / "assets" / f"app-{size}.png")
+    (DIST / "tools" / "manifest.webmanifest").write_text(json.dumps({
+        "name": f"{cfg['name']} 업무 도구", "short_name": "업무 도구", "start_url": "/tools/", "scope": "/tools/", "display": "standalone",
+        "background_color": "#f8fafc", "theme_color": "#0f172a", "lang": "ko",
+        "icons": [{"src": "/assets/app-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/assets/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}],
+    }, ensure_ascii=False), encoding="utf-8")
+    # 빈 일꾼: 설치 조건(fetch 처리기)만 갖추고 아무것도 캐시하지 않는다 — 도구는 문(구독) 뒤라 기기에 남기지 않는다
+    (DIST / "tools" / "sw.js").write_text("// 홈 화면 추가용 service worker — 캐시 없음(도구는 구독 문 뒤). 12/2\nself.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('fetch', () => {});\n", encoding="utf-8")
+    (DIST / "assets" / "pwa.js").write_text("// 업무 도구 홈 화면 추가(PWA) 등록 — 범위 /tools/. 실패해도 조용히(설치 안 되는 브라우저)\nif ('serviceWorker' in navigator) navigator.serviceWorker.register('/tools/sw.js', { scope: '/tools/' }).catch(function () {});\n", encoding="utf-8")
+    head = '<link rel="manifest" href="/tools/manifest.webmanifest"><meta name="theme-color" content="#0f172a"><link rel="apple-touch-icon" href="/assets/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>'
+    n = 0
+    for p in (DIST / "tools").rglob("index.html"):
+        h = p.read_text(encoding="utf-8")
+        if 'rel="manifest"' not in h:
+            p.write_text(h.replace("</head>", head + "</head>", 1), encoding="utf-8"); n += 1
+    return n
+
+
 def write_admin(cfg, site, posts):
     """들어가기는 _worker.js 의 /admin/login(글해줌 로그인, 12/2 법인과 통일) — 비밀번호 파일(admin-key.json)은 없다.
     저장소 이름은 Actions 에서 GITHUB_REPOSITORY 로 고정(tool_gate.admin_repo_of). 코드 안 값은 json.dumps(따옴표 포함), 글자 자리는 html.escape."""
@@ -887,6 +917,8 @@ def main():
                            else "<a href='product/'>상품 설명자료 만들기 — 자료 넣으면 PPT·설명 영상</a></div>"))
     # 12/1 대표님: 실손 보험금 계산기(직접 입력·영수증 읽기). 서버 없이 기기 안에서만 — 원본 tools_src/silson, 자체점검 test_silson.js
     shutil.copytree(TOOLS / "web" / "silson", DIST / "tools" / "silson", ignore=shutil.ignore_patterns("test_*"))
+    sil = DIST / "tools" / "silson" / "index.html"   # 고객용 한 장 카드의 설계사 이름(12/2)
+    sil.write_text(sil.read_text(encoding="utf-8").replace("{{planner}}", f"보험설계사 {cfg['name']}").replace("{{phone}}", cfg["phone"]), encoding="utf-8")
     # 12/1 대표님 "모두 만들어서 즉시 쓸 수 있게": 대리청구 청구서(tools_src/claim — 보험사 원본 PDF + 칸 지도) · 보장 정리표(tools_src/coverage)
     claim_dst = DIST / "tools" / "claim"
     shutil.copytree(TOOLS / "web" / "claim", claim_dst, ignore=shutil.ignore_patterns("test_*", "*.py", "*.md", "_preview", "__pycache__"))
@@ -997,6 +1029,7 @@ def main():
 
     write_admin(cfg, site, posts)
     write_worker(cfg, site)   # /tools 글해줌 구독 문 + AI 창구(12/2)
+    print(f"홈 화면 앱(PWA): 도구 {write_pwa(cfg, site)}쪽")
     # SEO: sitemap + robots (발행 시마다 자동 갱신)
     # Cloudflare Pages는 .html 주소를 확장자 없는 주소로 308 넘긴다. 검색엔진에는 최종 주소를 알려야 한다.
     urls = [f"{site}/", f"{site}/blog"] + [f"{site}/{s}" for s in LANDINGS] + [f"{site}/posts/{p['slug']}" for p in posts]
