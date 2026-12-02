@@ -146,8 +146,8 @@ def check_unit(u):
             [walk(x, k) for x in v]
         elif isinstance(v, str) and not k.endswith("_note") and re.search(r"[\"<>]", v):
             bad.append(f"config {k}: 따옴표·꺾쇠")
-        elif (isinstance(v, str) and v and k.endswith(("url", "_image", "_video", "_cutout"))
-              and not (SAFE_HREF.fullmatch(v) or re.fullmatch(r"(tel|mailto):[\w@.+-]+", v))):
+        elif (isinstance(v, str) and v and (k.endswith(("url", "_image", "_video", "_cutout")) or k in ("same_as", "channels"))
+              and not (SAFE_HREF.fullmatch(v) or re.fullmatch(r"(tel|mailto):[\w@.+-]+", v))):   # same_as 목록(보험)의 각 주소도(12/2 보안 검토)
             bad.append(f"config {k}: 주소는 http(s)·상대 주소·tel·mailto 만")   # javascript: 등이 href·src 로 들어가지 않게
     walk(cfg, "")
     # 빌드 중 세대 폴더엔 비공개 도구 원본과 .git 도 있다 — 카톡 카드는 assets/ 안 사진 파일만

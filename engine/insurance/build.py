@@ -131,6 +131,9 @@ def compliance_check(posts, insurers, affiliation=""):
             for i, line in enumerate(p["text"].splitlines(), 1):
                 if re.search(pattern, line):
                     hits.append(f"    {p['label']} {i}행: {line.strip()[:60]}")
+            head = " ".join(p.get(k, "") for k in ("title", "description"))   # 제목·요약은 첫 화면 목록에도 찍힌다(법인과 같게, 12/2)
+            if head and re.search(pattern, head):
+                hits.append(f"    {p['label']} 제목/요약: {head[:60]}")
         if hits:
             ok = False
             lines.append(f"[X] {label} — 위반 {len(hits)}건")
@@ -475,13 +478,18 @@ def write_worker(cfg, site):
 
 
 def write_admin(cfg, site, posts):
-    repo = cfg.get("admin_repo", "").strip()
+    """들어가기는 _worker.js 의 /admin/login(글해줌 로그인, 12/2 법인과 통일) — 비밀번호 파일(admin-key.json)은 없다.
+    저장소 이름은 Actions 에서 GITHUB_REPOSITORY 로 고정(tool_gate.admin_repo_of). 코드 안 값은 json.dumps(따옴표 포함), 글자 자리는 html.escape."""
+    import html as _html
+    import tool_gate
+    repo = tool_gate.admin_repo_of(cfg)
+    branch = cfg.get("admin_branch") or "main"
+    if not re.fullmatch(r"[\w./-]+", branch):
+        sys.exit(f"config admin_branch 모양이 이상합니다: {branch}")
     page = (ENGINE / "templates" / "admin.html").read_text(encoding="utf-8")
-    for k, v in {"__REPO__": repo, "__BRANCH__": cfg.get("admin_branch") or "main", "__SITE__": site, "__NAME__": cfg["name"]}.items():
+    for k, v in {"__REPO__": json.dumps(repo), "__BRANCH__": json.dumps(branch), "__SITE__": json.dumps(site), "__NAME__": _html.escape(cfg["name"])}.items():
         page = page.replace(k, v)
     (DIST / "admin.html").write_text(page, encoding="utf-8")
-    if (ROOT / "admin-key.json").exists():
-        shutil.copy2(ROOT / "admin-key.json", DIST / "admin-key.json")
     if not repo:   # 견본 시연용 자료 — 공개된 글과 공개 설정 값만(비밀값 없음)
         data = {"config": {k: cfg[k] for k in ADMIN_KEYS if k in cfg},
                 "posts": [{k: p.get(k, "") for k in ("slug", "title", "description", "date", "keywords", "html")} for p in posts]}
@@ -491,6 +499,11 @@ def write_admin(cfg, site, posts):
 def main():
     cfg = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     LANDINGS.update({k: v for k, v in cfg.get("landings", {}).items() if not k.startswith("_")})
+    # 광고 페이지 주소는 파일 이름·주소·속성에 그대로 들어간다 — 관리 화면(checkConfig)과 같은 규칙을 여기서도(12/2 보안 검토: config 는 고객이 고칠 수 있다)
+    reserved = {"index", "privacy", "admin", "tools", "posts", "assets", "404", "sitemap", "robots", "llms", "blog", "contact"}
+    for k in LANDINGS:
+        if not re.fullmatch(r"[a-z][a-z0-9-]{1,30}", k) or k in reserved:
+            sys.exit(f"광고 페이지 주소는 영문 소문자·숫자·하이픈만 됩니다(예: parents): {k}")
     insurers = json.loads((ENGINE / "insurers.json").read_text(encoding="utf-8"))
     posts = sorted(
         (p for p in (parse_post(f) for f in (ROOT / "content").glob("*.md")) if p.get("status") != "hidden"),   # 내린 글 제외
