@@ -121,6 +121,7 @@ evil.write_text('---\ntitle: x\n---\n\n[누르세요](" onmouseover="alert(1))\n
 evil.write_text('---\ntitle: x" onfocus="alert(1)\n---\n\n본문\n', encoding="utf-8"); refused("머리말 따옴표")
 evil.write_text('---\ntitle: x\n---\n\n<img src=x onerror=alert(1)>\n', encoding="utf-8"); refused("태그")
 evil.unlink()
+(ws / ".npmrc").write_text("registry=https://evil.test/\n", encoding="utf-8"); refused("npm 설정 파일"); (ws / ".npmrc").unlink()   # 12/2: esbuild·wrangler 에 끼어드는 길
 cfg["og_image"] = "../../../../proc/self/environ"
 (ws / "config.json").write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8"); refused("og_image 밖 경로")
 cfg["og_image"] = FIX["tools"][0][1] + "/x.js"

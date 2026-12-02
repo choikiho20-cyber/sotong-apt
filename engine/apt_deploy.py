@@ -137,6 +137,8 @@ def check_unit(u):
     tool_dirs = {d for _, d, *_ in K.tools}
     bad = [f"바로가기(심볼릭 링크) {p.relative_to(u)}" for p in u.rglob("*")
            if p.is_symlink() and p.relative_to(u).parts[0] not in ("_engine", ".git", "dist", *tool_dirs)]
+    # npm 설정·패키지 파일은 세대 저장소에 있을 이유가 없다 — 짓는 도구(esbuild·wrangler)에 끼어드는 길이라 거부(12/2 보안 검토)
+    bad += [f"npm 파일 {n} (세대 저장소에 둘 수 없음)" for n in (".npmrc", "package.json", "package-lock.json", "node_modules") if (u / n).exists()]
     cfg = json.loads((u / "config.json").read_text(encoding="utf-8"))
 
     def walk(v, k):
