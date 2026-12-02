@@ -510,7 +510,7 @@ def write_pwa(cfg, site):
     # 빈 일꾼: 설치 조건(fetch 처리기)만 갖추고 아무것도 캐시하지 않는다 — 도구는 문(구독) 뒤라 기기에 남기지 않는다
     (DIST / "tools" / "sw.js").write_text("// 홈 화면 추가용 service worker — 캐시 없음(도구는 구독 문 뒤). 12/2\nself.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('fetch', () => {});\n", encoding="utf-8")
     (DIST / "assets" / "pwa.js").write_text("// 업무 도구 홈 화면 추가(PWA) 등록 — 범위 /tools/. 실패해도 조용히(설치 안 되는 브라우저)\nif ('serviceWorker' in navigator) navigator.serviceWorker.register('/tools/sw.js', { scope: '/tools/' }).catch(function () {});\n", encoding="utf-8")
-    head = '<link rel="manifest" href="/tools/manifest.webmanifest"><meta name="theme-color" content="#0f172a"><link rel="apple-touch-icon" href="/assets/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>'
+    head = '<link rel="manifest" href="/tools/manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#0f172a"><link rel="apple-touch-icon" href="/assets/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>'
     n = 0
     for p in (DIST / "tools").rglob("index.html"):
         h = p.read_text(encoding="utf-8")
