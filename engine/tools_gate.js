@@ -2,8 +2,11 @@
 // 원본: sotong-apt/engine/tools_gate.js — 각 단지 build.py 가 자리표시자(두 밑줄로 싸인 HOME·ADMIN_REPO·TOOLS_HOME·TRIAL_*)를 채워 dist/_worker.js 로 쓴다(보험은 AI 창구와 묶어서).
 // ponytail: 틀린 비밀번호 횟수 제한은 글해줌 서버 rate_limit(30/시간)에 맡긴다.
 const GATE = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>업무 도구 · 글해줌 로그인</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#eef1f5;font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif}form{width:min(360px,90vw);background:#141c30;border:1px solid rgba(199,204,212,.18);border-radius:14px;padding:32px 28px;box-sizing:border-box}h1{font-size:18px;margin:0 0 6px}p{margin:0 0 18px;font-size:14px;color:#c7ccd4;line-height:1.6}input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px;border-radius:8px;border:1px solid rgba(199,204,212,.3);background:#0f172a;color:#fff;margin-top:8px}button{width:100%;margin-top:12px;padding:12px;font-size:15px;font-weight:700;border:0;border-radius:8px;background:#eef1f5;color:#0f172a;cursor:pointer}.err{color:#f6b4b4;font-size:13px;min-height:18px;margin:8px 0 0}a{color:#c7ccd4;font-size:13px}</style></head>
-<body><form method="post">{{form}}<button type="submit">들어가기</button><p class="err">{{msg}}</p><a href="/">홈으로</a></form></body></html>`;
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#eef1f5;font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif}form{width:min(360px,90vw);background:#141c30;border:1px solid rgba(199,204,212,.18);border-radius:14px;padding:32px 28px;box-sizing:border-box}h1{font-size:18px;margin:0 0 6px}p{margin:0 0 18px;font-size:14px;color:#c7ccd4;line-height:1.6}input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px;border-radius:8px;border:1px solid rgba(199,204,212,.3);background:#0f172a;color:#fff;margin-top:8px}button{width:100%;margin-top:12px;padding:12px;font-size:15px;font-weight:700;border:0;border-radius:8px;background:#eef1f5;color:#0f172a;cursor:pointer}.err{color:#f6b4b4;font-size:13px;min-height:18px;margin:8px 0 0}a{color:#c7ccd4;font-size:13px}.eye{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:13px;color:#c7ccd4;cursor:pointer}.eye input{width:18px;height:18px;margin:0}</style></head>
+<body><form method="post">{{form}}<label class="eye"><input type="checkbox" id="eye"> 입력한 글자 보기</label><button type="submit">들어가기</button><p class="err">{{msg}}</p><a href="/">홈으로</a></form>
+<script>document.getElementById('eye').addEventListener('change',function(){var p=document.querySelector('input[name=pw]');if(p)p.type=this.checked?'text':'password'});</script></body></html>`;
+// 위 스크립트(글자 보기)의 지문 — 바꾸면 GATE_SEC·trialGate 의 script-src 도 같이(12/2 대표님 "글씨 볼 수 있게 눈도 달아줘")
+const EYE_SHA = "'sha256-SJ6DMr/XbZonpyqMna+1/OsbofCyeK3UbZasbS/L1BU='";
 const FORM_GEUL = `<h1>업무 도구 · 글해줌 로그인</h1><p>글해줌 구독 계정으로 들어갑니다. 한 번 들어오면 30일 동안 유지됩니다.</p><input type="email" name="email" autofocus autocomplete="username" placeholder="글해줌 이메일"><input type="password" name="pw" autocomplete="current-password" placeholder="비밀번호"><p style="margin:2px 0 12px;font-size:13px">비밀번호는 글해줌과 같습니다. <a href="https://geulhaejum.kr/forgot-password" target="_blank" rel="noopener" style="color:#93c5fd;white-space:nowrap">비밀번호를 잊으셨나요?</a></p>`;
 const FORM_PW = `<h1>업무 도구</h1><p>이 홈페이지 주인 전용 공간입니다. 비밀번호를 넣어 주세요. 한 번 들어오면 30일 동안 유지됩니다.</p><input type="password" name="pw" autofocus autocomplete="current-password" placeholder="비밀번호">`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -34,7 +37,7 @@ function trialGate(env, url, msg) {
     .replace('{{msg}}', () => esc(msg)).replace('>들어가기<', '>무료 체험 시작<');
   return new Response(page, { status: 401, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...GATE_SEC,
     // form-action 은 서버가 돌려보내는 길(303 → 이 사이트 /tools/enter)에도 적용된다 — 'self' 가 없으면 크롬이 되돌아오는 길을 막는다(11/20 실물 시험)
-    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${new URL(track).origin}; base-uri 'none'; frame-ancestors 'none'` } });
+    'Content-Security-Policy': `default-src 'none'; script-src ${EYE_SHA}; style-src 'unsafe-inline'; form-action 'self' ${new URL(track).origin}; base-uri 'none'; frame-ancestors 'none'` } });
 }
 
 async function sha(s) {
@@ -61,7 +64,7 @@ const sign = (env, host, email, day, tag = 'corp-tools-v3') => sha(tag + ':' + e
 const isOwner = (env, email) => !env.TOOLS_OWNER_EMAIL || email === env.TOOLS_OWNER_EMAIL.trim().toLowerCase();
 // 문 화면은 일꾼이 직접 만들어 _headers 가 안 붙는다 → 보안 머리글을 여기서 붙인다(스크립트 없음, 스타일만 안에).
 const GATE_SEC = {
-  'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src " + EYE_SHA + "; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains', 'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Robots-Tag': 'noindex, nofollow' };
 function gate(msg, status, form = FORM_GEUL) {
