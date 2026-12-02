@@ -32,8 +32,12 @@ cd units/demo-insurance && python -X utf8 build.py && node ../../engine/test_too
 - `/api/track` 만 문 밖(홈페이지 beacon, 성적표 GET 은 자체 열쇠). D1(상품 서랍·성적표)은 세대 config `d1_database_id/name` → deploy 가 임시 wrangler.toml 로 바인딩.
 - 보안 머리글 A+ 125(12/2 Observatory). 관리 화면(/admin) 경로별 예외·youtube-nocookie frame 은 12/2 에 수리(주석에 묻혀 있었음).
 
-## 아직 (3단계부터)
-- 관리 화면 들어가기를 법인처럼 글해줌 로그인(/admin/login)으로 — 지금은 옛 admin-key.json 방식 템플릿. 일꾼엔 /admin/* 길이 이미 있다.
+## 12/2 밤까지 된 것
+- 관리 화면 = 글해줌 로그인(/admin/login, 12/2). 도구 13쪽: silson·claim·coverage·disclosure·compare·disease·product + crm·calc·messages·assistant·recording(12/2) + common(공용 조각 store.js·card.js·common.css). 실무 링크는 `links.json`.
+- 고객용 한 장 그림(common/card.js) 5종, 홈 화면 앱(write_pwa: manifest·sw·아이콘). AI 창구에 `assistant`(상담 도우미·녹취 정리) 추가.
+- 문(tools_gate.js)은 **폼 POST 만 로그인**으로 본다 — JSON POST 는 /tools/api 창구 요청(12/2 자체검사에서 잡음).
+
+## 아직
 - 실고객 `open` 때 D1 을 세대마다 새로 만들기(`wrangler d1 create` + 보험도구/product/schema.sql) — 지금은 견본 하나뿐.
 - 무료 체험 세대(tools_trial) 의 trial.js 는 법인 것(PPT 워터마크)이라 보험용을 따로 만들 것.
 - 관리 화면 글(format: html)은 apt_publish.post_problems 가 태그로 본다 — 관리 화면을 md 로 바꿀 때 같이.
