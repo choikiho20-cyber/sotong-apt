@@ -26,6 +26,8 @@ header .adm-nav{display:flex;gap:6px;margin-left:auto}header .adm-nav a{display:
 main{max-width:860px;margin:0 auto;padding:14px 16px 150px}
 .menu{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .menu::-webkit-scrollbar{display:none}
+/* 12/5 폰에서 메뉴 7개 중 4개만 보이고 옆으로 밀어야 나머지가 있다는 표시가 없었다 → 폰은 줄바꿈해서 전부 보이게 */
+@media (max-width:720px){.menu{flex-wrap:wrap;overflow:visible}.menu button{min-height:40px;padding:0 12px;font-size:14px}header .sm-hide{display:none}header .adm-nav a{white-space:nowrap;padding:0 10px}}
 .menu button{flex:0 0 auto;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:14.5px;font-weight:600;color:var(--sub);white-space:nowrap}
 .menu button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .card{border:1px solid var(--line);background:#fff;padding:18px 16px;margin-bottom:14px;border-radius:8px}
@@ -102,7 +104,7 @@ input[readonly]{color:var(--sub);background:#eceae4}
 </style>
 </head>
 <body>
-<header><b>보험설계사 __NAME__ · 관리</b><nav class="adm-nav" aria-label="이동"><a href="./">홈페이지</a><a href="tools/">업무 도구</a></nav><button class="who" id="who" title="나가기·관리자 연결">잠김</button></header>
+<header><b><span class="sm-hide">보험설계사 </span>__NAME__ · 관리</b><nav class="adm-nav" aria-label="이동"><a href="./">홈페이지</a><a href="tools/">업무 도구</a></nav><button class="who" id="who" title="나가기·관리자 연결">잠김</button></header>
 <p class="demo" id="demoBar" hidden>견본 화면입니다. 모든 메뉴를 눌러 보실 수 있지만 <b>저장은 되지 않습니다.</b> 계약하시면 이 화면에서 바로 저장되고 1~2분 뒤 홈페이지에 반영됩니다.</p>
 
 <main>
@@ -227,8 +229,9 @@ input[readonly]{color:var(--sub);background:#eceae4}
       <summary><b>사용법</b> <span class="hint">— 처음이시면 눌러 보세요</span></summary>
       <h3>1. 이 화면을 휴대폰 첫 화면에 두기</h3>
       <ul>
-        <li><b>아이폰</b>: 아래 가운데 [공유] → [홈 화면에 추가]</li>
-        <li><b>갤럭시</b>: 오른쪽 위 [⋮] → [홈 화면에 추가]</li>
+        <li><b>아이폰(사파리)</b>: 주소창 옆 [⋯] → [공유] → 목록을 아래로 내려 [홈 화면에 추가] → [추가] (예전 아이폰은 [공유] 단추가 바로 보입니다)</li>
+        <li><b>갤럭시(삼성 인터넷)</b>: 아래 [≡] → [현재 페이지 추가] → [홈 화면] · <b>크롬</b>이면 오른쪽 위 [⋮] → [홈 화면에 추가]</li>
+        <li>카톡 안에서 열린 화면이면 먼저 밖으로 꺼내세요 — 갤럭시는 [⋮] → [다른 브라우저로 열기], 아이폰은 [공유] → 사파리. 그다음 위 순서대로.</li>
         <li>글해줌 이메일·비밀번호로 들어옵니다(업무 도구와 같음). 한 번 들어오면 30일 동안 유지됩니다.</li>
       </ul>
       <h3>2. 새 글 쓰기</h3>
@@ -404,9 +407,9 @@ async function gh(path,opts={}){
 }
 const put=(path,b64,sha,message)=>gh(path,{method:'PUT',body:JSON.stringify({message,content:b64,branch:BRANCH,...(sha?{sha}:{})})});
 function msg(t,kind){const m=$('msg');m.textContent=t;m.className='msg '+(kind||'')}
-async function shrink(file,max){
+async function shrink(file,max){   // 긴 쪽 기준(12/5 — 세로 사진이 2667px 로 남아 안내 「2000px 이하」와 달랐다)
   const bm=await createImageBitmap(file,{imageOrientation:'from-image'});
-  const k=Math.min(1,max/bm.width), w=Math.round(bm.width*k), h=Math.round(bm.height*k);
+  const k=Math.min(1,max/Math.max(bm.width,bm.height)), w=Math.round(bm.width*k), h=Math.round(bm.height*k);
   const cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(bm,0,0,w,h);
   const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));
   const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
@@ -418,6 +421,8 @@ function gate(){
   const on=DEMO||!!token();
   $('gate').hidden=on; $('menu').hidden=!on; $('foot').hidden=!on; $('demoBar').hidden=!DEMO;
   $('who').textContent=DEMO?'견본':(on?'들어와 있음 · 나가기':'잠김');
+  // 12/5 열쇠를 sessionStorage 로 옮긴 뒤(12/2) 글 페이지 「이 글 수정」(edit.js)이 열쇠를 못 봐 영영 안 떴다 → 비밀값 없는 「들어와 있음」 표시만 남긴다
+  if(!DEMO) try{on?localStorage.setItem(KEY+'_on','1'):localStorage.removeItem(KEY+'_on')}catch(e){}
   if(on){
     let first=false; try{first=!localStorage.getItem(KEY+'_guide'); if(first&&!DEMO)localStorage.setItem(KEY+'_guide','1')}catch(e){}
     showPanel(first&&!DEMO?'help':'posts'); loadAll();
@@ -657,8 +662,11 @@ const PANEL_KEYS={hero:['eyebrow','tagline','intro'],notice:['notice'],contact:[
 function collectCfg(base){
   const c=JSON.parse(JSON.stringify(base));   // 원본 순서 그대로, 이 패널의 값만 덮어씀
   for(const k of PANEL_KEYS[panel]||[]) c[k]=noTag($(k).value.trim());
-  if(panel==='contact'){ if(!c.kakao_url&&/xxxxxx/.test(base.kakao_url||''))c.kakao_url=base.kakao_url;   // 견본 자리표시자는 손대지 않은 것으로
-    c.same_as=$('same_as').value.split('\n').map(s=>s.trim()).filter(Boolean) }
+  if(panel==='contact'){   // 12/5 폰 숫자판엔 「-」가 없기도 하고 주소는 https:// 없이 치기 쉽다 → 저장 때 채워 준다(http:// 는 그대로 두어 막힘)
+    const d=c.phone.replace(/\D/g,''); if(/^0\d{8,10}$/.test(d)) c.phone=d.replace(d.startsWith('02')?/^(02)(\d{3,4})(\d{4})$/:/^(0\d{2})(\d{3,4})(\d{4})$/,'$1-$2-$3');
+    const https=u=>u&&!/^[a-z]+:\/\//i.test(u)?'https://'+u:u; c.kakao_url=https(c.kakao_url);
+    if(!c.kakao_url&&/xxxxxx/.test(base.kakao_url||''))c.kakao_url=base.kakao_url;   // 견본 자리표시자는 손대지 않은 것으로
+    c.same_as=$('same_as').value.split('\n').map(s=>https(s.trim())).filter(Boolean) }
   if(panel==='notice') c.notice_on=$('notice_on').checked;
   if(panel==='faq') c.faq=[...document.querySelectorAll('#faq .item')].map(it=>({q:noTag(it.querySelector('.k1').value.trim()),a:noTag(it.querySelector('.k2').value.trim())})).filter(f=>f.q||f.a);
   if(panel==='landing'){
