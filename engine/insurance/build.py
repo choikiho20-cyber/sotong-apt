@@ -1088,6 +1088,10 @@ def main():
     (DIST / "contact.vcf").write_text("\r\n".join(vcard) + "\r\n", encoding="utf-8")
     with (DIST / "_headers").open("a", encoding="utf-8") as f:   # 폰이 '연락처에 추가'로 열게 — 파일 종류를 명시
         f.write("\n/contact.vcf\n  Content-Type: text/vcard; charset=utf-8\n")
+        # 녹취 정리의 「이 화면에서 녹음」만 마이크를 연다(12/4 실측: 사이트 전체 microphone=() 때문에 "마이크를 쓸 수 없습니다").
+        # 사이트 규칙을 떼고(!) 마이크만 이 사이트(self)에 허용한 값으로 다시 붙인다 — 다른 권한은 그대로 막음
+        pp = "  ! Permissions-Policy\n  Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()\n"
+        f.write(f"\n/tools/recording\n{pp}\n/tools/recording/*\n{pp}")
 
     if not cfg["track_url"]:
         print("[경고] track_url이 비어 있어 문의 추적이 꺼진 상태로 빌드됨 (지시서 6장: 추적 없으면 3개월 안에 이탈)")
