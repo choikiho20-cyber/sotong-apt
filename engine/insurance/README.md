@@ -29,7 +29,7 @@ cd units/demo-insurance && python -X utf8 build.py && node ../../engine/test_too
 ## 문·창구 (12/2)
 - `/tools/*` 전부 글해줌 구독 문(공용 tools_gate.js). 견본은 Pages 비밀값 TOOLS_PASSWORD(값은 `units/demo-insurance/도구_비밀번호.txt`), 판매 세대는 `deploy.py login` 으로 TOOLS_API_KEY·TOOLS_OWNER_EMAIL.
 - 상품 설명 도구 AI 창구는 `/tools/api/<extract|narrate|tts|coverage|drawer|keycheck>` — 문 안(구독 쿠키 Path=/tools) + 창구 자체 열쇠(설계사 본인 구글 키 또는 TOOL_PASSWORD). 옛 `/api/<창구>` 주소는 더 이상 창구가 아니다.
-- `/api/track` 만 문 밖(홈페이지 beacon, 성적표 GET 은 자체 열쇠). D1(상품 서랍·성적표)은 세대 config `d1_database_id/name` → deploy 가 임시 wrangler.toml 로 바인딩.
+- `/api/track` 만 문 밖(홈페이지 beacon POST 만). 성적표 보기 GET 은 `/tools/api/track`(문 안, 12/5 — 문 밖 GET 은 아무 구글 키로나 열려 막음). D1(상품 서랍·성적표)은 세대 config `d1_database_id/name` → deploy 가 임시 wrangler.toml 로 바인딩.
 - 보안 머리글 A+ 125(12/2 Observatory). 관리 화면(/admin) 경로별 예외·youtube-nocookie frame 은 12/2 에 수리(주석에 묻혀 있었음).
 
 ## 12/2 밤까지 된 것

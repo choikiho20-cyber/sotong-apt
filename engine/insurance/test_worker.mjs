@@ -22,8 +22,13 @@ assert.equal(r.status, 400); assert.match((await r.json()).error, /주민등록�
 console.log('A 통과 — /tools/api/* 는 문 안(쿠키 없으면 401, 있으면 창구) · assistant 창구 자체 검사');
 r = await worker.fetch(req('/api/track', { method: 'POST', body: JSON.stringify({ type: 'visit', path: '/claim' }) }), env);
 assert.equal(r.status, 204);
-r = await worker.fetch(req('/api/track?days=7'), env); assert.equal(r.status, 401);   // 성적표 보기는 자체 열쇠(도구 비밀번호·설계사 키) 없으면 닫힘
-console.log('B 통과 — /api/track beacon 은 문 밖 204, 성적표 보기는 열쇠 필요');
+r = await worker.fetch(req('/api/track', { method: 'POST', body: JSON.stringify({ type: 'sms', path: '/' }) }), env); assert.equal(r.status, 204);   // 12/5 「문자하기」도 센다
+r = await worker.fetch(req('/api/track', { method: 'POST', body: JSON.stringify({ type: 'vcard', path: '/' }) }), env); assert.equal(r.status, 400);
+// 12/5 문 밖 성적표 보기는 아무 열쇠로도 안 열림(예전엔 아무 구글 키로 열렸다)
+r = await worker.fetch(req('/api/track?days=7', { headers: { 'x-gemini-key': 'AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKE' } }), env); assert.equal(r.status, 405); assert.equal(hit.length, 1, '문 밖 성적표는 키 확인조차 안 한다');
+r = await worker.fetch(req('/tools/api/track?days=7'), env); assert.equal(r.status, 401);   // 문 안: 쿠키 없으면 문 화면
+r = await worker.fetch(req('/tools/api/track?days=7', { headers: { Cookie: jar } }), env); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { days: 7, rows: [] });
+console.log('B 통과 — /api/track beacon 은 문 밖 204(문자 포함), 성적표 보기는 문 안 쿠키로만');
 r = await worker.fetch(req('/tools/api/nothing', { headers: { Cookie: jar } }), env); assert.equal(await r.text(), 'ASSET /tools/api/nothing');
 r = await worker.fetch(req('/tools/claim/', { headers: { Cookie: jar } }), env); assert.equal(await r.text(), 'ASSET /tools/claim/');
 r = await worker.fetch(req('/api/extract', { method: 'POST', body: '{}' }), env); assert.equal(await r.text(), 'ASSET /api/extract');   // 옛 주소는 창구가 아니다

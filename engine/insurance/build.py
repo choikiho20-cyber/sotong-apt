@@ -969,17 +969,19 @@ def main():
     tools_links += ("<h2>홈페이지 관리</h2><div class='tool-links'><a href='../admin'>관리 화면 — 글·사진·첫 화면·공지·연락처·광고 페이지 직접 고치기"
                     + (" (견본: 저장 안 됨)" if not cfg.get("admin_repo") else "") + "</a></div>")
     # 광고 성적표 — 꼬리표·페이지별 방문·버튼 숫자(assets/stats.js → /api/track)
-    # 11/23 대표님: "어떻게 쓰는 거야, 부연 설명이 있어야" → 칸 아래 쓰는 법. 열쇠는 상품설명 도구에 넣은 구글 AI 키를 그대로 쓴다(없으면 도구 비밀번호)
-    tools_links += ("<h2>광고 성적표</h2><p class='note' style='margin-bottom:8px'>내 광고를 보고 몇 명이 들어와서, 그중 몇 명이 전화·카톡·문의를 눌렀는지 광고별로 보여 줍니다. "
-                    "이름·연락처는 세지 않고 숫자만 셉니다.</p>"
-                    "<form id='st-form' class='st-form'><input id='st-pw' type='password' placeholder='도구 비밀번호 (견본 체험은 1234)' autocomplete='current-password' style='flex:1 1 260px'>"
-                    "<select id='st-days'><option value='7'>최근 7일</option><option value='30' selected>최근 30일</option><option value='90'>최근 90일</option></select>"
+    # 11/23 대표님: "어떻게 쓰는 거야, 부연 설명이 있어야" → 칸 아래 쓰는 법.
+    # 12/5 성적표는 도구 문 안(/tools/api/track)에서만 열린다 → 비밀번호·구글 키 칸 없앰(문 밖 창구는 아무 키로나 열렸음)
+    tools_links += ("<h2>광고 성적표</h2><p class='note' style='margin-bottom:8px'>내 광고를 보고 몇 명이 들어와서, 그중 몇 명이 전화·문자·카톡·문의를 눌렀는지 광고별로 보여 줍니다. "
+                    "이름·연락처는 세지 않고 숫자만 셉니다. 이 도구에 들어온 사람만 볼 수 있습니다.</p>"
+                    "<form id='st-form' class='st-form'>"
+                    "<select id='st-days' aria-label='기간'><option value='7'>최근 7일</option><option value='30' selected>최근 30일</option><option value='90'>최근 90일</option></select>"
                     "<button>성적 보기</button></form>"
                     "<div class='st-guide'><b>쓰는 법</b><ol>"
                     "<li>광고를 걸 때 연결 주소 끝에 <code>?a=이름</code>을 붙입니다. 아래 「광고용 페이지」의 복사 단추를 쓰면 저절로 붙습니다. 직접 쓸 땐 영문으로(예: <code>?a=daangn1</code> → 「당근1」, <code>insta</code> → 인스타, <code>kakao</code> → 카톡). 한글을 넣으면 카톡 미리보기가 안 뜰 수 있습니다.</li>"
-                    "<li>기간(7·30·90일)을 고르고 「성적 보기」를 누릅니다. 상품설명 도구에 구글 AI 키를 넣어 두셨으면 비밀번호 칸은 비워 두셔도 됩니다.</li>"
-                    "<li>표 읽는 법 — <b>광고 꼬리표</b>: 붙인 이름(「꼬리표 없음」은 검색·직접 들어온 손님) · <b>방문</b>: 들어온 사람 수 · <b>계산기</b>: 청구 기한 계산기를 쓴 수 · "
-                    "<b>전화·카톡·문의</b>: 그 단추를 누른 수 · <b>연락 비율</b>: (전화+카톡+문의) ÷ 방문.</li>"
+                    "<li>기간(7·30·90일)을 고르고 「성적 보기」를 누릅니다.</li>"
+                    "<li>표 읽는 법 — <b>광고 꼬리표</b>: 붙인 이름(「꼬리표 없음」은 검색·직접 들어온 손님) · <b>방문</b>: 그 페이지에 들어온 수(같은 사람이 같은 창에서 다시 열면 한 번) · "
+                    "<b>계산 뒤 상담</b>: 첫 화면 청구 기한 계산기에서 날짜를 넣고 「이 건, 서류 같이 챙겨 주세요」를 누른 수 · "
+                    "<b>전화·문자·카톡</b>: 그 단추를 누른 수 · <b>문의</b>: 상담 신청 칸을 채워 「문의 남기기」를 누른 수(그 뒤 손님 폰에 문자 앱이 열립니다 — 실제로 보냈는지는 설계사님 문자함에서) ·<b>연락 비율</b>: (전화+문자+카톡+문의) ÷ 방문.</li>"
                     "<li>판단 — 방문이 수십 명인데 문의가 0이면 광고 문구나 사진을 바꾸거나 끄세요. 같은 돈을 쓴 두 광고 중 연락 비율이 높은 쪽을 남기면 됩니다.</li>"
                     "</ol></div><div id='st-out'></div><script src='../assets/stats.js' defer></script>")
     # 광고용 한 장 페이지 주소 — 설계사가 복사해서 당근·메타 광고에 넣는다

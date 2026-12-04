@@ -6,8 +6,10 @@
   try { if (ad) sessionStorage.setItem("bs_ad", ad); else ad = sessionStorage.getItem("bs_ad") || ""; } catch (e) {}
   ad = ad.replace(/^(daangn|insta|kakao|blog|qr)(\d*)$/i, function (m, k, n) { return ({ daangn: "당근", insta: "인스타", kakao: "카톡", blog: "블로그", qr: "QR" })[k.toLowerCase()] + n; });   // 11/23 영문 꼬리표 → 한글 이름
   ad = ad.slice(0, 20);
-  // 광고 성적표(/api/track): 방문·전화·카톡·문의·계산기 버튼 숫자만. 이름·연락처는 보내지 않는다
+  // 광고 성적표(/api/track): 방문·전화·문자·카톡·문의·계산기 버튼 숫자만. 이름·연락처는 보내지 않는다
+  // 12/5 새로고침·뒤로 가기·전화 두 번 누르기가 다 따로 세져 「방문 = 사람 수」 안내와 달랐다 → 같은 창에서 같은 페이지·같은 단추는 한 번
   function stat(type) {
+    try { var k = "bs_st:" + type + ":" + location.pathname; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
     try { navigator.sendBeacon("/api/track", JSON.stringify({ type: type, path: location.pathname, ad: ad, source: classifyReferrer() })); } catch (e) {}
   }
 
