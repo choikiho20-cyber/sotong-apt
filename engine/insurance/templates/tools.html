@@ -37,9 +37,9 @@
 .tico .i-page { animation: i-pulse 1.6s ease-in-out 2; transform-origin: 12px 8.5px; }
 .tsec:hover .tico *, .tsec:focus-within .tico * { animation-iteration-count: infinite; }
 .tsec .tool-links a, .tsec .lp-row > a { border-color: color-mix(in srgb, var(--c) 35%, var(--line)); }
-.tsec .tool-links a::after, .tsec .lp-row > a::after { content: " →"; color: var(--c); font-weight: 800; transition: margin .2s; }
+.tsec .tool-links a::after, .tsec .lp-row > a::after { content: " →"; color: var(--c); font-weight: 800; position: relative; left: 0; transition: left .2s; }
 .tsec .tool-links a:hover, .tsec .lp-row > a:hover { border-color: var(--c); color: var(--c); background: var(--tint); }
-.tsec .tool-links a:hover::after { margin-left: 4px; }
+.tsec .tool-links a:hover::after { left: 4px; }   /* 12/5 margin 이면 단추가 4px 넓어져 줄바꿈 → 마우스가 빠짐 → 원래대로, 를 되풀이하며 떨렸다. left 는 자리를 안 바꾼다 */
 .tsec .st-form button { background: var(--c); }
 .tsec .st-guide { background: var(--tint); }
 .tsec .cp:hover { border-color: var(--c); color: var(--c); }
