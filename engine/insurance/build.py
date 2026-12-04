@@ -208,6 +208,9 @@ def client_todo(cfg, root):
             "홈페이지를 회사 준법감시에 심의 요청하면 받는 번호입니다\n"
             "     ※ 심의 제출용 점검표는 저희가 만들어 드립니다",
         ))
+    if not any(l.get("url") for l in cfg.get("tools_links", []) if l.get("group") == "전산"):
+        need.append(("소속 회사 전산 주소 (있으면)", "업무 도구 화면에 바로가기로 넣어 드립니다. 주소만 주세요\n"
+                     "     ※ 아이디·비밀번호는 받지 않습니다. 로그인은 그 사이트에서 직접 하시면 됩니다"))
     if cfg.get("cases_are_samples"):
         need.append((
             "청구 도와주신 사례 2~3건",
@@ -341,7 +344,7 @@ _TOOL_SEC = {
                '<path d="M4 20h16"/><rect class="i-bar b1" x="6" y="12" width="3" height="8" rx="1"/><rect class="i-bar b2" x="10.5" y="8" width="3" height="12" rx="1"/><rect class="i-bar b3" x="15" y="5" width="3" height="15" rx="1"/>'),
     "광고용 페이지": ("pink", "광고에 붙일 한 장짜리 페이지 주소입니다",
                 '<path d="M4 10v4h3l6 4V6L7 10z"/><path class="i-wave w1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="i-wave w2" d="M18.5 7a7 7 0 0 1 0 10"/>'),
-    "전산": ("slate", "회사 전산으로 바로 갑니다",
+    "전산": ("slate", "소속 회사 전산 바로가기",
            '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><path class="i-scan" d="M6 8h12"/>'),
     "고객·청구 관리": ("teal", "고객·계약·상담 기록과 청구 진행을 이 기기 안에 — 만기·생일 알림, 백업",
                  '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path class="i-page" d="M15 5h5M15 9h5M15 13h3"/><path class="i-scan" d="m17 17 1.5 1.5 3-3"/>'),
@@ -698,10 +701,13 @@ def main():
     def ins_mark(name):
         base = re.sub(r"(생명|화재|손해보험|손보|라이프|해상|보험|캐피탈)+$", "", name) or name
         return base if len(base) <= 3 else base[:2]
+    # 12/5: 옛 증권엔 옛 이름(동부화재·LIG·알리안츠…) — data-old 로 찾게 하고, 찾으면 「옛 ○○」를 밑에 보여 준다
     link_group = lambda items: "".join(
-        f'<a class="ins" href="{i["url"]}" target="_blank" rel="noopener nofollow">'
+        f'<a class="ins" href="{i["url"]}" target="_blank" rel="noopener nofollow"'
+        + (f' data-old="{" ".join(i["old"])}"' if i.get("old") else "") + '>'
         f'<span class="ins-icon" aria-hidden="true">{ins_mark(i["name"])}</span>'
-        f'<span class="ins-name">{i["name"]}</span></a>'
+        f'<span class="ins-name">{i["name"]}</span>'
+        + ('<span class="ins-old" hidden></span>' if i.get("old") else "") + '</a>'
         for i in items
     )
     def post_rows(items):
@@ -956,7 +962,7 @@ def main():
     tools_links += (f"<h2>고객·청구 관리</h2><div class='tool-links'><a href='crm/{demo_q}'>고객·청구 관리 — 고객·계약·상담 기록, 청구 진행함(서류 체크·상태), 만기·생일 달력 알림, 백업</a></div>")
     tools_links += (f"<h2>상담 도우미</h2><div class='tool-links'><a href='assistant/{demo_q}'>상담 도우미 — 고객 상황을 적으면 상담 흐름·질문·보장 우선순위·예상 반론·조심할 말</a></div>")
     tools_links += (f"<h2>녹취 정리</h2><div class='tool-links'><a href='recording/{demo_q}'>상담 녹취 정리 — 녹음을 기기 안에서 글자로, 요약·고객 니즈·할 일·코칭</a></div>")
-    tools_links += (f"<h2>계산기</h2><div class='tool-links'><a href='calc/{demo_q}'>후유장해·면책 기간 계산기 — 지급률 합산 보험금, 면책·감액·자살면책·고지 해지권·청구 시효 날짜</a></div>")
+    tools_links += (f"<h2>계산기</h2><div class='tool-links'><a href='calc/{demo_q}'>후유장해·면책 기간 계산기 — 장해분류표대로 합산(관절·손가락마다, 60%·100% 한도, 관여도), 면책·감액·자살면책·알릴의무 해지·청구 시효 날짜</a></div>")
     tools_links += (f"<h2>문구</h2><div class='tool-links'><a href='messages/{demo_q}'>카톡·문자 문구 만들기 — 안부·생일·만기·청구 안내, 광고는 (광고)·수신거부 자동</a></div>")
     links = json.loads((ENGINE / "links.json").read_text(encoding="utf-8"))
     tools_links += "<h2>실무 링크</h2><div class='tool-links'>" + "".join(f'<a href="{l["url"]}" target="_blank" rel="noopener">{l["label"]}</a>' for l in links) + "</div>"
@@ -998,8 +1004,10 @@ def main():
     n_js, sig = tool_protect.minify(DIST / "tools", tid, "보험설계사 업무 도구")
     print(f"도구 코드 압축 {n_js}개 (서명 {sig}) · 추적 표식 코드 {n_tr}곳·화면 {n_zw}쪽")
     for g in dict.fromkeys(l["group"] for l in cfg["tools_links"]):
+        # 12/5: 주소가 빈 칸(견본의 「회사 전산」)은 링크 대신 안내 글로 — example.com 같은 가짜 주소를 누르게 하지 않는다
         rows = "".join(
-            f'<a href="{l["url"]}" target="_blank" rel="noopener">{l["label"]}</a>'
+            f'<a href="{l["url"]}" target="_blank" rel="noopener">{l["label"]}</a>' if l.get("url")
+            else f"<p class='note'>{l['label']}</p>"
             for l in cfg["tools_links"] if l["group"] == g
         )
         tools_links += f"<h2>{g}</h2><div class='tool-links'>{rows}</div>"

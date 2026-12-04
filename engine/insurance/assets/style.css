@@ -339,6 +339,7 @@ main > .sec:nth-of-type(even) { background: var(--cool); box-shadow: 0 0 0 100vm
   box-shadow: inset 0 0 0 1px rgba(212, 175, 55, .35), 0 8px 16px -10px rgba(17, 24, 39, .8);
 }
 .ins-name { font-size: 12.5px; font-weight: 600; line-height: 1.3; text-align: center; color: var(--ink); }
+.ins-old { font-size: 11px; line-height: 1.2; text-align: center; color: #64748b; }
 .ins[hidden] { display: none; }
 .tip-box { background: var(--white); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 18px; padding: 18px 20px; margin-top: 16px; font-size: 15px; color: var(--slate); }
 .tip-box strong { color: var(--ink); }
