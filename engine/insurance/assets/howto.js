@@ -19,6 +19,8 @@
   const pick = () => V.find((v) => v[3] === here()) || V[0];
   const wide = () => matchMedia("(min-width: 900px) and (pointer: fine)").matches;
 
+  // 12/5 대표님: 폰에선 단추가 화면 가운데에 다시 나타나 링크 글자를 가림 → 폰(좁거나 손가락 화면)은 오른쪽 아래 구석.
+  // 이 단추가 붙는 두 화면(업무 도구·상품 설명)엔 아래 고정 줄이 없다
   const css = document.createElement("style");
   css.textContent = `
 .ht-btn{position:fixed;right:16px;top:50%;z-index:35;display:flex;align-items:center;gap:8px;padding:10px 16px;border:0;border-radius:999px;background:#0f172a;color:#fff;font:600 14px/1.2 "Pretendard","Noto Sans KR",system-ui,sans-serif;box-shadow:0 6px 20px rgba(15,23,42,.28);cursor:pointer;transform:translateY(-50%);transition:transform .25s ease;animation:ht-bob 3s ease-in-out infinite}
@@ -28,6 +30,7 @@
 .ht-btn.ht-away{animation:none;transform:translate(calc(100% + 24px),-50%)}
 @keyframes ht-bob{0%,100%{transform:translateY(-50%)}50%{transform:translateY(calc(-50% - 6px))}}
 @media (prefers-reduced-motion:reduce){.ht-btn{animation:none}}
+@media (max-width:899px),(pointer:coarse){.ht-btn{top:auto;bottom:calc(16px + env(safe-area-inset-bottom));transform:none;animation:none}.ht-btn.ht-away{transform:translateX(calc(100% + 24px))}}
 .ht-panel{position:fixed;top:72px;right:16px;z-index:36;width:min(420px,34vw);max-height:calc(100vh - 96px);display:flex;flex-direction:column;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 18px 50px rgba(15,23,42,.25);overflow:hidden;font:14px/1.5 "Pretendard","Noto Sans KR",system-ui,sans-serif;color:#0f172a}
 .ht-panel[hidden]{display:none}
 .ht-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #e2e8f0}
