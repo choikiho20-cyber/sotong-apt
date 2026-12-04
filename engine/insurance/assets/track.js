@@ -62,9 +62,9 @@
       var done = form.querySelector(".form-done");
       if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
         done.textContent = "PC에서는 문자가 바로 가지 않습니다. 폰 카메라로 아래 QR을 찍으면 적으신 내용이 문자로 써집니다. 보내기만 누르세요.";
-        var box = document.createElement("div");
-        box.className = "sms-qr";
-        done.after(box);
+        var box = form.querySelector(".sms-qr");   // 고쳐서 다시 누르면 QR을 새 내용으로 바꾼다(두 장 쌓이지 않게)
+        if (!box) { box = document.createElement("div"); box.className = "sms-qr"; done.after(box); }
+        box.textContent = "QR 만드는 중…";
         var s = document.createElement("script");
         s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
         s.onload = function () {
@@ -77,11 +77,11 @@
         s.onerror = function () { box.textContent = "QR을 불러오지 못했습니다. 위 번호로 전화나 문자 주세요."; };
         document.head.appendChild(s);
       } else {
-        done.textContent = "문자 앱이 열렸습니다. 보내기를 누르시면 바로 전달됩니다.";
+        done.textContent = "문자 앱이 열렸습니다. 보내기를 누르시면 바로 전달됩니다. 문자 앱이 닫혔다면 「문의 남기기」를 다시 누르세요.";
         location.href = "sms:" + tel + "?&body=" + encodeURIComponent(body);
       }
       done.hidden = false;
-      form.querySelector("button").disabled = true;
+      // 12/5 단추를 잠그지 않는다 — 문자 앱에서 실수로 돌아오면 다시 열 방법이 없었다. 문자는 손님이 「보내기」를 눌러야 가므로 겹쳐 가지 않는다
     });
   }
 })();

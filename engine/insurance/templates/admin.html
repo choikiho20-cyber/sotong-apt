@@ -621,8 +621,8 @@ const LAND_PRESETS=[
   {k:'silson5',for:'실손을 바꿀지 고민하는 분',label:'5세대 실손 전환 상담',h1:'5세대 실손 전환, 하기 전에 따져볼 것부터',desc:'지금 가진 실손을 바꾸는 게 맞는지는 사람마다 다릅니다. 내 실손이 몇 세대인지, 바꾸면 무엇이 달라지는지 같이 확인합니다.',ask:'예) 2세대 실손인데 바꾸는 게 나은지 궁금해요',keep:['process','verify','posts'],orphan:false},
   {k:'hidden-money',for:'예전에 청구를 안 한 일이 있는 분',label:'숨은 보험금 찾기',h1:'받을 수 있었는데 못 받은 보험금이 있는지 확인해 보세요',desc:'청구하지 않은 보험금이나 찾아가지 않은 환급금이 남아 있는 경우가 있습니다. 확인하는 방법과 청구 순서를 안내합니다.',ask:'예) 예전에 수술받았는데 청구를 안 했어요',keep:['claim','process','verify'],orphan:false},
   {k:'premium-burden',for:'보험료 때문에 해지를 고민하는 분',label:'보험료 부담 상담',h1:'보험료가 부담될 때, 해지하기 전에 먼저 확인할 것',desc:'해지하면 그동안 낸 보험료보다 적게 돌려받거나 다시 가입하기 어려울 수 있습니다. 줄이거나 유지하는 방법이 있는지 먼저 같이 봅니다.',ask:'예) 매달 나가는 보험료가 너무 많아요',keep:['process','verify','faq'],orphan:false},
-  {k:'pre-existing',for:'혈압·당뇨 약을 드시는 분',label:'유병자 가입 상담',h1:'약을 드시는 분, 가입할 수 있는 상품부터 확인합니다',desc:'간편심사 상품은 알릴 사항이 적은 대신 보험료가 다를 수 있습니다. 지금 건강 상태로 어떤 선택지가 있는지 같이 확인합니다.',ask:'예) 혈압약을 먹는데 가입할 수 있나요',keep:['process','verify','faq'],orphan:false},
-  {k:'denied',for:'보험금이 거절되거나 깎인 분',label:'보험금 거절·감액 상담',h1:'보험금이 거절되거나 깎였을 때, 순서대로 확인할 것',desc:'지급 거절이나 감액에는 이유가 적힌 안내문이 있습니다. 그 이유를 같이 읽고, 추가 서류나 이의 제기 방법을 안내합니다.',ask:'예) 실손 청구했는데 일부만 나왔어요',keep:['claim','process','verify'],orphan:false},
+  {k:'pre-existing',for:'혈압·당뇨 약을 드시는 분',label:'유병자 가입 상담',h1:'약을 드시는 분, 가입할 수 있는 상품부터 확인합니다',desc:'간편심사 상품은 알릴 사항이 적은 대신 일반 상품보다 보험료가 높고 보장 조건이 제한될 수 있습니다. 일반 상품으로 가입할 수 있는지부터 같이 확인합니다.',ask:'예) 혈압약을 먹는데 가입할 수 있나요',keep:['process','verify','faq'],orphan:false},
+  {k:'denied',for:'보험금이 거절되거나 깎인 분',label:'보험금 거절·감액 상담',h1:'보험금이 거절되거나 깎였을 때, 순서대로 확인할 것',desc:'보험사는 보험금을 깎거나 주지 않을 때 그 이유를 설명해야 합니다. 그 이유를 같이 확인하고, 추가 서류나 이의 제기 방법을 안내합니다.',ask:'예) 실손 청구했는데 일부만 나왔어요',keep:['claim','process','verify'],orphan:false},
 ];
 const landKeys=()=>[...document.querySelectorAll('#lands .item')].map(it=>it.dataset.k||it.querySelector('.lk')?.value.trim().toLowerCase()||'');
 function renderPresets(){
