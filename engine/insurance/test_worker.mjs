@@ -28,6 +28,8 @@ r = await worker.fetch(req('/api/track', { method: 'POST', body: JSON.stringify(
 r = await worker.fetch(req('/api/track?days=7', { headers: { 'x-gemini-key': 'AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKE' } }), env); assert.equal(r.status, 405); assert.equal(hit.length, 1, '문 밖 성적표는 키 확인조차 안 한다');
 r = await worker.fetch(req('/tools/api/track?days=7'), env); assert.equal(r.status, 401);   // 문 안: 쿠키 없으면 문 화면
 r = await worker.fetch(req('/tools/api/track?days=7', { headers: { Cookie: jar } }), env); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { days: 7, rows: [] });
+const { onRequestGet } = await import(pathToFileURL(process.cwd() + '/../../../보험도구/product/functions/api/track.js').href);   // 창구를 일꾼 없이 /tools/api/ 주소로 직접 불러도 문 안으로 안 믿는다
+r = await onRequestGet({ request: req('/tools/api/track?days=7'), env }); assert.equal(r.status, 401); assert.equal(hit.length, 1);
 console.log('B 통과 — /api/track beacon 은 문 밖 204(문자 포함), 성적표 보기는 문 안 쿠키로만');
 r = await worker.fetch(req('/tools/api/nothing', { headers: { Cookie: jar } }), env); assert.equal(await r.text(), 'ASSET /tools/api/nothing');
 r = await worker.fetch(req('/tools/claim/', { headers: { Cookie: jar } }), env); assert.equal(await r.text(), 'ASSET /tools/claim/');

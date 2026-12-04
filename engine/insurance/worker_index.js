@@ -27,7 +27,8 @@ export default {
     // 문을 통과한 요청만 여기로 온다(문이 env.ASSETS.fetch 로 넘김) — 창구면 창구, 아니면 정적 파일
     const assets = { fetch: (req) => {
       const m = new URL(req.url).pathname.match(/^\/tools\/api\/([a-z]+)$/);
-      return m && TOOL_API[m[1]] ? call(TOOL_API[m[1]], req, env) : env.ASSETS.fetch(req);
+      // TOOLS_GATED: 문을 지났다는 표시 — env 는 손님이 못 건드린다(주소 모양으로 문 안을 짐작하지 않게, 12/5 보안 검토)
+      return m && TOOL_API[m[1]] ? call(TOOL_API[m[1]], req, { ...env, TOOLS_GATED: true }) : env.ASSETS.fetch(req);
     } };
     return gate.fetch(request, { ...env, ASSETS: assets });
   }
