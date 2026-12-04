@@ -27,9 +27,10 @@ document.addEventListener('click', function (e) {
         if (!keys.length) { out.innerHTML = '<p class="note">최근 ' + d.days + '일 기록이 없습니다. 광고 주소 끝에 ?a=이름 을 붙여 돌리면 여기에 쌓입니다.</p>'; return; }
         var rate = function (x) { return x.visit ? (100 * (x.tel + x.sms + x.kakao + x.form) / x.visit).toFixed(1) + '%' : '—'; };
         out.innerHTML = '<p class="note">최근 ' + d.days + '일 · 같은 사람이 같은 창에서 다시 열거나 단추를 여러 번 눌러도 한 번으로 셉니다.</p>' +
-          '<div style="overflow-x:auto"><table class="st-tb"><thead><tr><th>광고 꼬리표</th><th>페이지</th><th>방문</th><th>계산 뒤 상담</th><th>전화</th><th>문자</th><th>카톡</th><th>문의</th><th>연락 비율</th></tr></thead><tbody>' +
+          // 12/5 폰에서 표를 밀지 않아도 판단할 숫자가 보이게 — 페이지는 꼬리표 아래 작은 글씨, 연락 비율은 방문 바로 옆
+          '<div style="overflow-x:auto"><table class="st-tb"><thead><tr><th>광고 꼬리표 · 페이지</th><th>방문</th><th>연락 비율</th><th>계산 뒤 상담</th><th>전화</th><th>문자</th><th>카톡</th><th>문의</th></tr></thead><tbody>' +
           keys.map(function (k) { var x = g[k], p = k.split('|');
-            return '<tr><td>' + esc(p[0]) + '</td><td>' + esc(page(p[1])) + '</td>' + COLS.map(function (c) { return '<td>' + (c === 'form' ? '<b>' + x[c] + '</b>' : x[c]) + '</td>'; }).join('') + '<td>' + rate(x) + '</td></tr>'; }).join('') +
+            return '<tr><td><b>' + esc(p[0]) + '</b><br><small>' + esc(page(p[1])) + '</small></td><td>' + x.visit + '</td><td><b>' + rate(x) + '</b></td>' + COLS.slice(1).map(function (c) { return '<td>' + x[c] + '</td>'; }).join('') + '</tr>'; }).join('') +
           '</tbody></table></div><p class="note">연락 비율 = (전화+문자+카톡+문의) ÷ 방문. 방문이 수십인데 연락이 0이면 그 광고는 문구·사진을 바꾸거나 끄세요. 문의 내용(이름·연락처)은 여기 없고 설계사님 폰 문자로만 갑니다.</p>';
       })
       .catch(function (err) { out.textContent = err instanceof TypeError ? '인터넷 연결을 확인하고 「성적 보기」를 다시 눌러 주세요.' : err.message; });
