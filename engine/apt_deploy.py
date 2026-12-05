@@ -205,6 +205,8 @@ jobs:
 {checkouts}      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # 12/5 보험 단지 첫 개통: 홈 화면 앱 아이콘(build.py write_pwa)이 Pillow·한글 글꼴을 쓴다 — 없으면 빌드가 멈추거나 이름 글자가 □
+      - run: pip install -q pillow && sudo apt-get install -y -qq fonts-nanum > /dev/null
       # 여기부터 엔진 코드만 돈다 — 이 저장소의 build.py 등은 실행하지 않는다(고객·글해줌이 쓸 수 있는 파일이라)
       - id: inbox
         continue-on-error: true

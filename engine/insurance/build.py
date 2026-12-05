@@ -500,7 +500,8 @@ def write_pwa(cfg, site):
     for size in (192, 512):
         im = Image.new("RGBA", (size, size), (15, 23, 42, 255))
         d = ImageDraw.Draw(im)
-        try: f = ImageFont.truetype(r"C:\Windows\Fonts\malgunbd.ttf" if sys.platform == "win32" else "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", int(size * .5))
+        # 12/5 Actions(우분투)는 DejaVu 라 한글 이름 첫 글자가 □ 였다 → 저장소 빌드가 까는 나눔고딕(apt_deploy.workflow fonts-nanum)
+        try: f = ImageFont.truetype(r"C:\Windows\Fonts\malgunbd.ttf" if sys.platform == "win32" else "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf", int(size * .5))
         except Exception: f = ImageFont.load_default()
         d.rounded_rectangle([size * .08, size * .08, size * .92, size * .92], radius=int(size * .2), fill=(37, 99, 235, 255))
         d.text((size / 2, size / 2), ch, font=f, fill=(255, 255, 255, 255), anchor="mm")
