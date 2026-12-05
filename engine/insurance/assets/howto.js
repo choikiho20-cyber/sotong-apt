@@ -14,19 +14,19 @@
     [6, "-msOcfuCAME", "금소법 점검하고 PPT 만들기", ""],
     [7, "NjCO7NSDTww", "고객 설명 영상 만들기", ""],
     [8, "6rHq6afK45M", "내 구글 AI 키 받기", ""],
-    // 12/5 메뉴마다 한 편(자막만, 마떠먹 채널 일부 공개 12/5 밤) — 유튜브 id 가 비면 단추에 안 나온다
-    [9, "feiU0h5QLKE", "실손 보험금 계산기", "silson"],
-    [10, "P44yx2nCrv0", "청구서 한 번에 작성", "claim"],
-    [11, "Ey4dOfPMX5Q", "보장 정리표 만들기", "coverage"],
-    [12, "9JhuCFu4ha4", "알릴의무 정리", "disclosure"],
-    [13, "P6GCQw23h8U", "상품 비교 제안서", "compare"],
-    [14, "8pMlCxcHetM", "질병·치료비 상담", "disease"],
-    [15, "tf65PoLrzpU", "고객·청구 관리", "crm"],
-    [16, "yJa4nOR28s4", "상담 도우미", "assistant"],
-    [17, "bdpn6ty-9pY", "상담 녹취 정리", "recording"],
-    [18, "y78kWPa491o", "후유장해·면책 기간 계산기", "calc"],
-    [19, "qg9_DYjIC9U", "카톡·문자 문구 만들기", "messages"],
-    [20, "h81ITYlP4RU", "실무 링크·옛 보험사 이름 찾기", "links"],
+    // 12/5 메뉴마다 한 편(서현 나레이션, 마떠먹 채널 일부 공개 12/6 새벽 다시 올림 · 옛 자막만 판은 비공개) — 유튜브 id 가 비면 단추에 안 나온다
+    [9, "z5BOfDTNczI", "실손 보험금 계산기", "silson"],
+    [10, "bscPOsKUHIg", "청구서 한 번에 작성", "claim"],
+    [11, "UNQb1QlXGik", "보장 정리표 만들기", "coverage"],
+    [12, "dVsDaIbGPTU", "알릴의무 정리", "disclosure"],
+    [13, "v62PkfKS63c", "상품 비교 제안서", "compare"],
+    [14, "xV51E5Gnanc", "질병·치료비 상담", "disease"],
+    [15, "0QnfiAr-1pk", "고객·청구 관리", "crm"],
+    [16, "-L8XLJ0_zHs", "상담 도우미", "assistant"],
+    [17, "N-IOUgj_opA", "상담 녹취 정리", "recording"],
+    [18, "fe9aPAQCiSY", "후유장해·면책 기간 계산기", "calc"],
+    [19, "m70snX46Pm4", "카톡·문자 문구 만들기", "messages"],
+    [20, "EBGsvBX8CIw", "실무 링크·옛 보험사 이름 찾기", "links"],
   ].filter((v) => v[1]);
   if (!V.length) return;
 
