@@ -515,11 +515,14 @@ def write_pwa(cfg, site):
     (DIST / "tools" / "sw.js").write_text("// 홈 화면 추가용 service worker — 캐시 없음(도구는 구독 문 뒤). 12/2\nself.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('fetch', () => {});\n", encoding="utf-8")
     (DIST / "assets" / "pwa.js").write_text("// 업무 도구 홈 화면 추가(PWA) 등록 — 범위 /tools/. 실패해도 조용히(설치 안 되는 브라우저)\nif ('serviceWorker' in navigator) navigator.serviceWorker.register('/tools/sw.js', { scope: '/tools/' }).catch(function () {});\n", encoding="utf-8")
     head = '<link rel="manifest" href="/tools/manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#0f172a"><link rel="apple-touch-icon" href="/assets/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><script src="/assets/pwa.js" defer></script>'
+    # 12/5 대표님: 메뉴마다 「사용법 영상」 단추 — 도구 화면 전부에 howto.js(화면 주소로 그 메뉴 편을 먼저 띄움). 목록·상품 설명은 이미 붙어 있어 건너뜀
+    howto = '<script src="/assets/howto.js" defer></script>'
     n = 0
     for p in (DIST / "tools").rglob("index.html"):
         h = p.read_text(encoding="utf-8")
         if 'rel="manifest"' not in h:
-            p.write_text(h.replace("</head>", head + "</head>", 1), encoding="utf-8"); n += 1
+            h = h.replace("</head>", head + ("" if "howto.js" in h else howto) + "</head>", 1)
+            p.write_text(h, encoding="utf-8"); n += 1
     return n
 
 
