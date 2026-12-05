@@ -474,7 +474,7 @@ def copy_indexnow_key():
 SEC_SCRIPT = ("https://cdn.jsdelivr.net/npm/ https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/ "
               "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/ "
               "https://static.cloudflareinsights.com/")   # Pages 방문 통계(Web Analytics)가 페이지에 끼워 넣는 beacon — 막히면 콘솔 오류·통계 0(문진 11/20)
-SEC_CONNECT = ("https://geulhaejum.kr https://texttospeech.googleapis.com https://cdn.jsdelivr.net "
+SEC_CONNECT = ("https://geulhaejum.kr https://texttospeech.googleapis.com https://cdn.jsdelivr.net https://raw.githubusercontent.com "   # raw.githubusercontent: 기업마당 공고 수집 자료(jiwongeum, 12/5)
                "https://cdnjs.cloudflare.com https://tessdata.projectnaptha.com https://cloudflareinsights.com "
                "https://car-track.choikiho20.workers.dev")   # 도구 「문제 신고」(법인도구 web/app.js → 문의 서버 /report, 11/28) — track_url 이 빈 세대도 보내야 한다
 
