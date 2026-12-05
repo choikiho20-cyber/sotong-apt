@@ -578,7 +578,6 @@ body[data-page] h1.tagline { font-size: clamp(25px, 6.4vw, 36px); font-weight: 7
 /* 좁은 폰: 메뉴 줄이 밀리지 않게 직업 글자는 숨기고(제목에 이미 있다) 아이콘은 조금 작게 */
 @media (max-width: 480px) {
   .topnav-role { display: none; }
-  .sns-dock { right: 6px; }
-  .sns-dock .sns { width: 32px; height: 32px; }
-  .sns-dock .sns svg { width: 17px; height: 17px; }
 }
+/* 폰·태블릿: 옆에 떠 있는 SNS 단추는 뺀다 — 아래 .foot-sns 줄에 같은 단추가 있고, 떠 있으면 「문의 남기기」 끝을 가렸음(12/5 대표님) */
+@media (max-width: 899px) { .sns-dock { display: none; } }
