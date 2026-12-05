@@ -537,7 +537,8 @@ def main():
     (DIST / "posts").mkdir(parents=True)
     (DIST / "tools").mkdir()
     shutil.copytree(ENGINE / "assets", DIST / "assets")
-    shutil.copytree(ROOT / "assets", DIST / "assets", dirs_exist_ok=True)   # 세대 것이 엔진 것을 덮는다
+    if (ROOT / "assets").exists():   # 12/5 사진 전 세대는 빈 폴더라 git 저장소에 없다(보험 단지 첫 개통에서 Actions 멈춤)
+        shutil.copytree(ROOT / "assets", DIST / "assets", dirs_exist_ok=True)   # 세대 것이 엔진 것을 덮는다
 
     tpl = lambda n: (ENGINE / "templates" / n).read_text(encoding="utf-8")
     phone_digits = re.sub(r"\D", "", cfg["phone"])
