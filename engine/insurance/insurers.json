@@ -22,7 +22,7 @@
     { "name": "KB손해보험", "old": ["LIG손해보험"], "url": "https://www.kbinsure.co.kr/CG212010002.ec" },
     { "name": "메리츠화재", "url": "https://www.meritzfire.com/compensation.do" },
     { "name": "한화손해보험", "url": "https://www.hwgeneralins.com/fplaza/compensation/charge00.do" },
-    { "name": "NH농협손해보험", "url": "https://www.nhfire.co.kr/customer/guide/insuranceClaimGuide.nhfire" },
+    { "name": "NH농협손해보험", "url": "https://www.nhfire.co.kr/claims/document-guide/bill-document-notice" },
     { "name": "흥국화재", "url": "https://www.heungkukfire.co.kr/FRW/compensation/accidentInfo.do" },
     { "name": "롯데손해보험", "url": "https://www.lotteins.co.kr/web/C/D/C/cdc_claim_0101.jsp" },
     { "name": "하나손해보험", "old": ["더케이손해보험"], "url": "https://www.hanainsure.co.kr/w/claim/healthReward/accidentReceipt" },

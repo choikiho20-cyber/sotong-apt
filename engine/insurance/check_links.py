@@ -20,6 +20,7 @@ except ImportError:
 
 HERE = Path(__file__).parent
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+ACCEPT = "text/html,application/xhtml+xml,*/*;q=0.8"
 
 
 def targets():
@@ -31,11 +32,12 @@ def targets():
 def get(url):
     """(최종 주소, 본문 바이트). 오래된 보안 연결만 받는 서버는 curl 로 다시(인증서 확인은 그대로) — check_forms.py 와 같은 방식."""
     try:
-        r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=25)
+        # Accept: 브라우저처럼 — 안 보내면 오류 화면으로 넘기는 곳(12/9 NH농협손보 새 홈페이지)
+        r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA, "Accept": ACCEPT}), timeout=25)
         return r.geturl(), r.read()
     except Exception:
         # -b "": 쿠키를 받아 들고 넘어가야 하는 곳(12/5 보험다모아 302)
-        r = subprocess.run(["curl", "-sL", "-b", "", "--max-time", "25", "-A", UA, "-w", "\n%{url_effective} %{http_code}", url], capture_output=True)
+        r = subprocess.run(["curl", "-sL", "-b", "", "--max-time", "25", "-A", UA, "-H", "Accept: " + ACCEPT, "-w", "\n%{url_effective} %{http_code}", url], capture_output=True)
         body, _, tail = r.stdout.rpartition(b"\n")
         final, _, code = tail.decode(errors="replace").rpartition(" ")
         if r.returncode or not code.startswith(("2", "3")):
