@@ -733,13 +733,15 @@ def main():
 
     feat = lineup.get("featured")
     if feat:
-        feat_media = media(["assets/models/%s.jpg" % feat["name"], art("feature")],
+        # 출시 전 차는 실사진이 없다 → featured.art 로 차 없는 배경(예: hero)을 고른다. 실사진이 들어오면 그쪽이 먼저
+        feat_media = media(["assets/models/%s.jpg" % feat["name"], art(feat.get("art") or "feature")],
                            feat["name"] + " 사진 자리", sizes="cover")
         feature_block = (
             '<section class="feature">'
             f'<div class="feature-media">{feat_media}</div>'
             '<div class="feature-inner wrap">'
             f'<p class="eyebrow">{cfg.get("brand", "")} {feat["name"]}</p>'
+            + (f'<p class="feature-badge">{escape(feat["badge"])}</p>' if feat.get("badge") else "") +
             f'<h2 class="feature-name">{feat["name"]}</h2>'
             f'<p class="feature-copy">{feat["copy"]}</p>'
             f'<p class="feature-note">{feat.get("note", "")}</p>'
@@ -752,6 +754,14 @@ def main():
         )
     else:
         feature_block = ""
+
+    # 제조사 공용 첫 화면 한 줄(12/10, 예: 렉스턴 PHEV 출시 예정). until 이 지나면 안 나간다 — 화면에서도 다시 걸러 낸다(아래 template 스크립트)
+    nt = lineup.get("notice") or {}
+    hero_notice = ""
+    if nt.get("text") and (not nt.get("until") or nt["until"] >= date.today().isoformat()):
+        hero_notice = (f'<a class="hero-notice" href="#contact" data-model="{escape(nt.get("model", ""))}"'
+                       + (f' data-until="{escape(nt["until"])}"' if nt.get("until") else "")
+                       + f'><b>NEW</b>{escape(nt["text"])}</a>')
 
     # 신원 확인 박스. 보험은 협회 조회가 있지만 자동차는 없어서, 소속 대리점 대표번호가
     # 유일한 확인 수단이다. 둘 다 비어 있으면 박스 자체를 내보내지 않는다 —
@@ -873,6 +883,7 @@ def main():
         "situation_cards": situation_cards,
         "verify_box": verify_box,
         "feature_block": feature_block,
+        "hero_notice": hero_notice,
         "model_groups": model_groups,
         "model_count": f"{n_models}종 취급",
         "model_options": "".join(f'<option value="{escape(m["name"])}">'

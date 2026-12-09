@@ -28,6 +28,7 @@
 
 <header class="hero">
   <div class="hero-media">{{hero_media}}</div>
+  {{hero_notice}}
   <div class="hero-inner wrap">
     <p class="hero-claim">{{hero_claim}}</p>
     <h1 class="hero-name">{{name}}</h1>
@@ -434,6 +435,7 @@ document.querySelectorAll('.card').forEach(c => ['pointermove', 'pointerdown'].f
 (function () {
   const today = new Date().toISOString().slice(0, 10);
   document.querySelectorAll('.offer[data-until]').forEach(o => { if (o.dataset.until < today) o.remove(); });
+  document.querySelectorAll('.hero-notice[data-until]').forEach(o => { if (o.dataset.until < today) o.remove(); });
   const box = document.getElementById('offers');
   if (box && !box.querySelector('.offer')) box.remove();
 })();

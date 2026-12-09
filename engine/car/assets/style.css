@@ -137,6 +137,17 @@ img, video { display: block; max-width: 100%; }
 /* 사진 색을 한 단계 또렷하게 — 흰 전시장 사진이 바탕색에 묻히지 않게 */
 .hero-media img, .feature-media img, .model img { filter: saturate(1.14) contrast(1.06); }
 .hero-inner { position: relative; z-index: 2; width: 100%; padding-bottom: clamp(56px, 9vw, 104px); }
+/* 제조사 공용 첫 화면 한 줄 (12/10 렉스턴 PHEV 출시 예정) */
+/* 사진 위쪽 빈 벽에 띄운다 — 아래 글 묶음에 넣으면 폰에서 인물 몸을 가린다 */
+.hero-notice { position: absolute; z-index: 3; top: clamp(16px, 3vw, 32px); left: var(--gut); margin-right: var(--gut);
+  display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px 9px 9px;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); background: color-mix(in srgb, var(--bg) 72%, transparent);
+  font-size: 13.5px; font-weight: 600; color: var(--text); max-width: 100%; transition: border-color .2s, background .2s; }
+.hero-notice b { font-family: var(--en); font-size: 11px; letter-spacing: .14em; color: var(--on-solid); background: var(--gold); padding: 3px 8px; flex: none; }
+.hero-notice::after { content: "→"; color: var(--gold); transition: transform .2s; }
+.hero-notice:hover { border-color: var(--gold); }
+.hero-notice:hover::after { transform: translateX(4px); }
+.feature-badge { display: inline-block; margin: 4px 0 14px; padding: 5px 12px; border: 1px solid var(--gold); color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .04em; }
 .hero-claim {
   font-family: var(--en); font-size: clamp(13px, 1.6vw, 17px); font-weight: 500;
   letter-spacing: .22em; text-transform: uppercase; color: var(--gold); margin-bottom: 20px;
