@@ -1011,8 +1011,7 @@ def main():
             f"<a class='kakao-room' href='{community}' target='_blank' rel='noopener'>"
             "<span class='kr-ico' aria-hidden='true'><svg viewBox='0 0 24 24' width='32' height='32'><path fill='#3C1E1E' d='M12 3C6.5 3 2 6.6 2 11c0 2.8 1.8 5.3 4.6 6.7l-1 3.6c-.1.3.3.6.6.4L10 19.1c.6.1 1.3.1 2 .1 5.5 0 10-3.6 10-8.1S17.5 3 12 3z'/></svg></span>"
             "<span class='kr-txt'><b>카카오톡 설계사 단체방</b><small>막히면 여기서 바로 물어보세요 · 새 기능 소식도 이 방으로 알립니다</small></span>"
-            "<span class='kr-go'>단체방 입장하기 ›</span></a>"
-            "<p class='note kr-note'>입장할 때 참여 코드를 물어봅니다. 코드는 구매 안내 카톡에 적어 드렸습니다.</p>")
+            "<span class='kr-go'>단체방 입장하기 ›</span></a>")
     # 도구 페이지 SEO(canonical·설명·JSON-LD, audit FAIL 0)·세대별 유출 추적 표식(법인도구/leak_trace.py, 비공개)·코드 압축 — 법인 단지와 같은 보호(12/2)
     import tool_pages
     import tool_protect
