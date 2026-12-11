@@ -1005,9 +1005,10 @@ def main():
                               f'<button type="button" class="cp" data-u="{site}/{s}?a=kakao">카톡용 복사</button></span></div>'
                               for s, lp in LANDINGS.items()))
     # 12/11 대표님: 설계사 단체방(오픈채팅) — 주소가 있을 때만 도구 문 안에 칸이 나온다(손님 홈페이지엔 없음). 오픈채팅 주소 모양만 받는다.
-    if re.fullmatch(r"https://open\.kakao\.com/[A-Za-z0-9/_-]+", cfg.get("community_url", "")):
+    community = cfg.get("community_url") or json.loads((ENGINE / "community.json").read_text(encoding="utf-8")).get("url", "")   # 엔진 한 곳 = 모든 세대
+    if re.fullmatch(r"https://open\.kakao\.com/[A-Za-z0-9/_-]+", community):
         tools_links += ("<h2>설계사 단체방</h2><div class='tool-links'>"
-                        f"<a href='{cfg['community_url']}' target='_blank' rel='noopener'>설계사 단체방 들어가기 — 막히는 점 질문·새 기능 소식 (참여 코드는 구매 안내 카톡에 있습니다)</a></div>")
+                        f"<a href='{community}' target='_blank' rel='noopener'>설계사 단체방 들어가기 — 막히는 점 질문·새 기능 소식 (참여 코드는 구매 안내 카톡에 있습니다)</a></div>")
     # 도구 페이지 SEO(canonical·설명·JSON-LD, audit FAIL 0)·세대별 유출 추적 표식(법인도구/leak_trace.py, 비공개)·코드 압축 — 법인 단지와 같은 보호(12/2)
     import tool_pages
     import tool_protect
