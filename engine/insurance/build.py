@@ -358,6 +358,8 @@ _TOOL_SEC = {
               '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/><path class="i-wave w1" d="M19 8a4 4 0 0 1 0 6"/>'),
     "실무 링크": ("slate", "조회·공시·법령 사이트 바로가기",
               '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'),
+    "설계사 단체방": ("green", "막히는 점을 물어보고 새 기능 소식을 받는 오픈채팅방입니다",
+                '<path d="M4 5h16v11H9l-5 4z"/><circle class="i-pulse-plus" cx="9" cy="10.5" r="1"/><circle class="i-pulse-plus" cx="12.5" cy="10.5" r="1"/><circle class="i-pulse-plus" cx="16" cy="10.5" r="1"/>'),
     "자료": ("green", "협회 공시실·금감원 자료실입니다",
            '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path class="i-page" d="M9 7h7M9 10h5"/>'),
 }
@@ -1002,6 +1004,10 @@ def main():
                               f'<button type="button" class="cp" data-u="{site}/{s}?a=insta">인스타 광고용 복사</button>'
                               f'<button type="button" class="cp" data-u="{site}/{s}?a=kakao">카톡용 복사</button></span></div>'
                               for s, lp in LANDINGS.items()))
+    # 12/11 대표님: 설계사 단체방(오픈채팅) — 주소가 있을 때만 도구 문 안에 칸이 나온다(손님 홈페이지엔 없음). 오픈채팅 주소 모양만 받는다.
+    if re.fullmatch(r"https://open\.kakao\.com/[A-Za-z0-9/_-]+", cfg.get("community_url", "")):
+        tools_links += ("<h2>설계사 단체방</h2><div class='tool-links'>"
+                        f"<a href='{cfg['community_url']}' target='_blank' rel='noopener'>설계사 단체방 들어가기 — 막히는 점 질문·새 기능 소식 (참여 코드는 구매 안내 카톡에 있습니다)</a></div>")
     # 도구 페이지 SEO(canonical·설명·JSON-LD, audit FAIL 0)·세대별 유출 추적 표식(법인도구/leak_trace.py, 비공개)·코드 압축 — 법인 단지와 같은 보호(12/2)
     import tool_pages
     import tool_protect
