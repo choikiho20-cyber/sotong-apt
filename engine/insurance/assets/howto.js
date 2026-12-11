@@ -27,6 +27,7 @@
     [18, "fe9aPAQCiSY", "후유장해·면책 기간 계산기", "calc"],
     [19, "m70snX46Pm4", "카톡·문자 문구 만들기", "messages"],
     [20, "EBGsvBX8CIw", "실무 링크·옛 보험사 이름 찾기", "links"],
+    [21, "", "숨은 보험금 점검표", "hidden"],   // 12/11 새 메뉴 — 영상 찍으면 id 넣기
   ].filter((v) => v[1]);
   if (!V.length) return;
 

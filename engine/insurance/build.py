@@ -360,7 +360,12 @@ _TOOL_SEC = {
               '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'),
     "자료": ("green", "협회 공시실·금감원 자료실입니다",
            '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path class="i-page" d="M9 7h7M9 10h5"/>'),
+    "숨은 보험금": ("green", "고객 상황을 고르면 안 찾아간 보험금·환급금 중 확인할 것과 하는 법이 나옵니다",
+               '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L21 21"/><path class="i-pulse-plus" d="M11 8v6M8 11h6"/>'),
 }
+# 12/11 메뉴마다 자료 흐름 배지(인스랩은 「고객 파일은 내 브라우저 안에서만」을 앞세움) — AI 서버로 가는 메뉴와 기기 안에서 끝나는 메뉴를 한눈에
+_FLOW_AI = {"상품 설명", "상품 비교", "보장 정리", "상담 도우미", "녹취 정리"}   # /tools/api/* 로 글을 보낸다(보장·비교는 이름을 가린 뒤)
+_FLOW_DEVICE = {"실손 계산", "알릴의무 정리", "보험금 청구", "질병·치료비 상담", "고객·청구 관리", "계산기", "문구", "숨은 보험금"}
 
 
 def _tool_sections(html):
@@ -369,9 +374,11 @@ def _tool_sections(html):
     for i, part in enumerate(html.split("<h2>")[1:]):
         title, rest = part.split("</h2>", 1)
         color, desc, svg = _TOOL_SEC.get(title, ("slate", "", '<circle cx="12" cy="12" r="8"/>'))
-        out.append(f'<section class="tsec t-{color}" style="--d:{i * 70}ms"><div class="tsec-hd">'
+        flow = ('<span class="flow f-ai" title="넣은 글·문서가 AI 서버로 갑니다. 고객 이름·연락처는 넣기 전에 지우세요">AI 서버로 보냄</span>' if title in _FLOW_AI
+                else '<span class="flow f-dev" title="넣은 파일·기록이 이 기기 밖으로 나가지 않습니다">기기 안에서만</span>' if title in _FLOW_DEVICE else "")
+        out.append(f'<section class="tsec t-{color}" id="{title.replace(" ", "-")}" style="--d:{i * 70}ms"><div class="tsec-hd">'
                    f'<span class="tico" aria-hidden="true"><svg viewBox="0 0 24 24">{svg}</svg></span>'
-                   f'<div><h2>{title}</h2>{f"<p>{desc}</p>" if desc else ""}</div></div>{rest}</section>')
+                   f'<div><h2>{title}{flow}</h2>{f"<p>{desc}</p>" if desc else ""}</div></div>{rest}</section>')
     return "".join(out)
 
 
@@ -949,7 +956,7 @@ def main():
     tools_links += ("<h2>알릴의무 정리</h2><div class='tool-links'><a href='disclosure/'>진료기록 → 알릴의무 정리 — 심평원 PDF 넣으면 입원·수술·투약 기간별 표와 질문별 검토 후보</a></div>")
     # 12/2 상품 비교 제안서(tools_src/compare) · 질병·치료비 상담(tools_src/disease, data/*.json 자료 창고)
     # 12/2 4단계(코비 대비 빈칸): crm 고객·청구 관리 · calc 후유장해·면책 계산기 · messages 문구 · assistant 상담 도우미 · recording 녹취 정리 · common 공용 조각
-    for name in ("compare", "disease", "common", "crm", "calc", "messages", "assistant", "recording"):
+    for name in ("compare", "disease", "common", "crm", "calc", "messages", "assistant", "recording", "hidden"):   # hidden = 12/11 숨은 보험금 점검표(AI 없음)
         shutil.copytree(TOOLS / "web" / name, DIST / "tools" / name, ignore=shutil.ignore_patterns("test_*", "*.py", "*.md", "_test", "_watch*.json"))   # 감시 목록·기억은 내부용(확인일 _checked.json 만 화면에)
         pg = DIST / "tools" / name / "index.html"
         if pg.exists():
@@ -963,6 +970,8 @@ def main():
     tools_links += ("<h2>실손 계산</h2><div class='tool-links'><a href='silson/'>실손 보험금 계산기 — 영수증 금액·사진으로 세대별 예상 보험금과 계산 근거</a></div>")
     tools_links += (f"<h2>보험금 청구</h2><div class='tool-links'><a href='claim/'>청구서 한 번에 작성 — 보험사·공제 {len(maps)}곳 양식 자동 채움·서명·카톡 보내기</a></div>")
     tools_links += ("<h2>보장 정리</h2><div class='tool-links'><a href='coverage/'>보장 정리표 만들기 — 증권·설계서 PDF를 넣으면 갈래별 한 장 정리</a></div>")
+    # 12/11 대표님 「저기(인스랩 보장분석 Master) 기능에 뒤지지 않게」: 숨은 보험금 점검표 — 상황 고르면 확인할 항목·하는 법·근거·링크. 예상 금액은 안 씀
+    tools_links += ("<h2>숨은 보험금</h2><div class='tool-links'><a href='hidden/'>숨은 보험금 점검표 — 고객 상황을 고르면 안 찾아간 보험금·환급금 11가지 중 확인할 것과 하는 법·근거, 고객 안내 문구</a></div>")
     demo_q = "?demo" if not cfg.get("admin_repo") else ""   # 견본은 가상 자료가 채워진 화면으로(12/2)
     tools_links += (f"<h2>고객·청구 관리</h2><div class='tool-links'><a href='crm/{demo_q}'>고객·청구 관리 — 고객·계약·상담 기록, 청구 진행함(서류 체크·상태), 만기·생일 달력 알림, 백업</a></div>")
     tools_links += (f"<h2>상담 도우미</h2><div class='tool-links'><a href='assistant/{demo_q}'>상담 도우미 — 고객 상황을 적으면 상담 흐름·질문·보장 우선순위·예상 반론·조심할 말</a></div>")
@@ -1031,8 +1040,27 @@ def main():
         )
         tools_links += f"<h2>{g}</h2><div class='tool-links'>{rows}</div>"
     tools_links = _tool_sections(tools_links)
+    # 12/11 「오늘은 어떤 상담을 하시나요?」 — 메뉴 13칸 나열 대신 목적을 고르면 쓸 메뉴 순서와 준비물(인스랩 입구 설계에 대응). 단추 하나에 한 목적
+    purposes = [
+        ("가입 상담 (청약 전)", "알릴의무 정리 → 상품 비교 → 보장 정리표", "고객이 심평원에서 받은 PDF 3개 · 가입설계서 2~3개 · 기존 증권",
+         [("disclosure/", "알릴의무 정리"), ("compare/", "상품 비교 제안서"), ("coverage/", "보장 정리표")]),
+        ("보험금 청구", "청구서 한 번에 → 실손 계산기 → 고객·청구 관리(진행함)", "진료비 영수증·세부내역서 · 진단서 · 고객 신분증·통장 사본",
+         [("claim/", "청구서 한 번에 작성"), ("silson/", "실손 보험금 계산기"), (f"crm/{demo_q}", "고객·청구 관리")]),
+        ("기존 고객 보장 점검", "보장 정리표 → 숨은 보험금 점검 → 질병·치료비 상담", "증권 PDF · 최근 갱신 안내문 · 고객이 걱정하는 병명",
+         [("coverage/", "보장 정리표"), ("hidden/", "숨은 보험금 점검표"), ("disease/", "질병·치료비 상담")]),
+        ("고객 연락·관리", "문구 만들기 → 고객·청구 관리(생일·만기) → 상담 도우미", "고객 이름 · 보낼 일(안부·생일·만기·청구) · 상담 전이면 고객 상황 메모",
+         [(f"messages/{demo_q}", "카톡·문자 문구"), (f"crm/{demo_q}", "고객·청구 관리"), (f"assistant/{demo_q}", "상담 도우미")]),
+        ("광고·홈페이지", "광고용 페이지 → 광고 성적표 → 홈페이지 관리", "광고 문구와 사진 · 광고별 이름(?a=) · 바꿀 글·연락처",
+         [("#광고용-페이지", "광고용 페이지"), ("#광고-성적표", "광고 성적표"), ("../admin", "홈페이지 관리")]),
+    ]
+    today = ("<div class='today'><p class='today-q'>오늘은 어떤 상담을 하시나요?</p><div class='today-b'>"
+             + "".join(f"<button type='button' data-p='{i}'>{p[0]}</button>" for i, p in enumerate(purposes)) + "</div>"
+             + "".join(f"<div class='today-p' data-p='{i}' hidden><p><b>순서</b> {p[1]}</p><p><b>준비물</b> {p[2]}</p><div class='tool-links'>"
+                       + "".join(f"<a href='{h}'>{t}</a>" for h, t in p[3]) + "</div></div>" for i, p in enumerate(purposes))
+             + "</div><script>document.querySelector('.today-b').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const on=!b.classList.contains('on');"
+               "document.querySelectorAll('.today-b button').forEach(x=>x.classList.toggle('on',on&&x===b));document.querySelectorAll('.today-p').forEach(x=>x.hidden=!(on&&x.dataset.p===b.dataset.p));});</script>")
     (DIST / "tools" / "index.html").write_text(
-        render(tpl("tools.html"), {**common, "disclosure": "", "tools_links": tools_links, "community_banner": community_banner}), encoding="utf-8")
+        render(tpl("tools.html"), {**common, "disclosure": "", "tools_links": tools_links, "community_banner": community_banner, "today": today}), encoding="utf-8")
 
     (DIST / "404.html").write_text(render(tpl("404.html"), common), encoding="utf-8")
 

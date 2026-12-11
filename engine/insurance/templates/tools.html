@@ -67,6 +67,19 @@
 .kakao-room .kr-txt b{font-size:19px;font-weight:800;letter-spacing:-.01em}
 .kakao-room .kr-txt small{font-size:13.5px;font-weight:600;color:#3C1E1E}
 .kakao-room .kr-go{flex:none;padding:11px 20px;border-radius:99px;background:#191919;color:#FEE500;font-size:15px;font-weight:800}
+/* 12/11 「오늘은 어떤 상담?」 목적 고르기 + 메뉴마다 자료 흐름 배지 */
+.today{margin:14px 0 6px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.today-q{margin:0 0 10px;font-size:16px;font-weight:800}
+.today-b{display:flex;flex-wrap:wrap;gap:8px}
+.today-b button{font:inherit;min-height:42px;padding:0 14px;border:1.5px solid var(--line);border-radius:99px;background:#fff;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}
+.today-b button.on{border-color:var(--pine);background:var(--cool-2,#f1f5f9);color:var(--pine)}
+.today-p{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.today-p p{margin:0 0 6px;font-size:14px;line-height:1.6;color:var(--ink)}
+.today-p p b{display:inline-block;min-width:46px;color:var(--pine)}
+.today-p .tool-links{margin-top:8px}
+.flow{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:0;vertical-align:middle}
+.flow.f-dev{background:#e8f5ee;color:#1f6f44}
+.flow.f-ai{background:#fff4de;color:#9a6400}
 </style>
 </head>
 <body>
@@ -75,6 +88,7 @@
   <h1>업무 도구</h1>
   <p class="note">{{name}} 본인 전용 페이지입니다. 검색에 노출되지 않습니다. 로그인은 각 사이트에서 직접 하세요.</p>
   {{community_banner}}
+  {{today}}
   {{tools_links}}
 </div>
 <script src="../assets/howto.js" defer></script>
