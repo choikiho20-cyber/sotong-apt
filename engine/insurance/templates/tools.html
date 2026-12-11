@@ -60,6 +60,14 @@
 .cp { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .cp.done { border-color: #2E7D4F; color: #2E7D4F; }
 .st-form{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.st-form input,.st-form select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}.st-form button{padding:10px 16px;border:0;border-radius:10px;background:var(--navy,#111827);color:#fff;font:inherit;font-weight:700;cursor:pointer}.st-tb{min-width:100%;border-collapse:collapse;font-size:14px}.st-tb th,.st-tb td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;white-space:nowrap}.st-tb td small{color:var(--stone)}.st-tb td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:7em}.st-tb th{color:var(--stone)}
+.kakao-room{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0 4px;padding:16px 20px;border-radius:16px;background:#FEE500;color:#191919;text-decoration:none;box-shadow:0 6px 18px rgba(254,229,0,.45);transition:transform .15s,box-shadow .15s}
+.kakao-room:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(254,229,0,.6)}
+.kakao-room .kr-ico{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fff}
+.kakao-room .kr-txt{flex:1 1 220px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.kakao-room .kr-txt b{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.kakao-room .kr-txt small{font-size:13.5px;font-weight:600;color:#3C1E1E}
+.kakao-room .kr-go{flex:none;padding:11px 20px;border-radius:99px;background:#191919;color:#FEE500;font-size:15px;font-weight:800}
+.kr-note{margin:6px 0 0;font-size:13px}
 </style>
 </head>
 <body>
@@ -67,6 +75,7 @@
   <nav class="tool-nav" aria-label="돌아가기"><a href="../">← 내 홈페이지</a></nav>
   <h1>업무 도구</h1>
   <p class="note">{{name}} 본인 전용 페이지입니다. 검색에 노출되지 않습니다. 로그인은 각 사이트에서 직접 하세요.</p>
+  {{community_banner}}
   {{tools_links}}
 </div>
 <script src="../assets/howto.js" defer></script>

@@ -358,8 +358,6 @@ _TOOL_SEC = {
               '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/><path class="i-wave w1" d="M19 8a4 4 0 0 1 0 6"/>'),
     "실무 링크": ("slate", "조회·공시·법령 사이트 바로가기",
               '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'),
-    "설계사 단체방": ("green", "막히는 점을 물어보고 새 기능 소식을 받는 오픈채팅방입니다",
-                '<path d="M4 5h16v11H9l-5 4z"/><circle class="i-pulse-plus" cx="9" cy="10.5" r="1"/><circle class="i-pulse-plus" cx="12.5" cy="10.5" r="1"/><circle class="i-pulse-plus" cx="16" cy="10.5" r="1"/>'),
     "자료": ("green", "협회 공시실·금감원 자료실입니다",
            '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path class="i-page" d="M9 7h7M9 10h5"/>'),
 }
@@ -1006,9 +1004,15 @@ def main():
                               for s, lp in LANDINGS.items()))
     # 12/11 대표님: 설계사 단체방(오픈채팅) — 주소가 있을 때만 도구 문 안에 칸이 나온다(손님 홈페이지엔 없음). 오픈채팅 주소 모양만 받는다.
     community = cfg.get("community_url") or json.loads((ENGINE / "community.json").read_text(encoding="utf-8")).get("url", "")   # 엔진 한 곳 = 모든 세대
+    community_banner = ""
     if re.fullmatch(r"https://open\.kakao\.com/[A-Za-z0-9/_-]+", community):
-        tools_links += ("<h2>설계사 단체방</h2><div class='tool-links'>"
-                        f"<a href='{community}' target='_blank' rel='noopener'>설계사 단체방 들어가기 — 막히는 점 질문·새 기능 소식 (참여 코드는 구매 안내 카톡에 있습니다)</a></div>")
+        # 12/11 대표님 「누가 이걸 카톡 단체방인 줄 알아, 카톡인 건 팍팍 티 나게」 → 맨 위 카카오 노란 띠(칸 목록 맨 아래에 묻히지 않게)
+        community_banner = (
+            f"<a class='kakao-room' href='{community}' target='_blank' rel='noopener'>"
+            "<span class='kr-ico' aria-hidden='true'><svg viewBox='0 0 24 24' width='32' height='32'><path fill='#3C1E1E' d='M12 3C6.5 3 2 6.6 2 11c0 2.8 1.8 5.3 4.6 6.7l-1 3.6c-.1.3.3.6.6.4L10 19.1c.6.1 1.3.1 2 .1 5.5 0 10-3.6 10-8.1S17.5 3 12 3z'/></svg></span>"
+            "<span class='kr-txt'><b>카카오톡 설계사 단체방</b><small>막히면 여기서 바로 물어보세요 · 새 기능 소식도 이 방으로 알립니다</small></span>"
+            "<span class='kr-go'>단체방 입장하기 ›</span></a>"
+            "<p class='note kr-note'>입장할 때 참여 코드를 물어봅니다. 코드는 구매 안내 카톡에 적어 드렸습니다.</p>")
     # 도구 페이지 SEO(canonical·설명·JSON-LD, audit FAIL 0)·세대별 유출 추적 표식(법인도구/leak_trace.py, 비공개)·코드 압축 — 법인 단지와 같은 보호(12/2)
     import tool_pages
     import tool_protect
@@ -1029,7 +1033,7 @@ def main():
         tools_links += f"<h2>{g}</h2><div class='tool-links'>{rows}</div>"
     tools_links = _tool_sections(tools_links)
     (DIST / "tools" / "index.html").write_text(
-        render(tpl("tools.html"), {**common, "disclosure": "", "tools_links": tools_links}), encoding="utf-8")
+        render(tpl("tools.html"), {**common, "disclosure": "", "tools_links": tools_links, "community_banner": community_banner}), encoding="utf-8")
 
     (DIST / "404.html").write_text(render(tpl("404.html"), common), encoding="utf-8")
 
