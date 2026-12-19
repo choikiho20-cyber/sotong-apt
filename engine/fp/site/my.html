@@ -48,7 +48,10 @@
           <div><label for="review">준법감시 확인필 번호</label><input type="text" id="review" maxlength="60"></div>
           <div><label for="review_valid">확인필 유효기간</label><input type="text" id="review_valid" maxlength="40"></div>
         </div>
-        <label for="new_password">새 비밀번호 <small>바꿀 때만</small></label><input type="password" id="new_password" autocomplete="new-password">
+        <div class="fp-grid">
+          <div><label for="new_password">새 비밀번호 <small>바꿀 때만</small></label><input type="password" id="new_password" autocomplete="new-password"></div>
+          <div><label for="cur_password">지금 비밀번호 <small>바꿀 때만</small></label><input type="password" id="cur_password" autocomplete="current-password"></div>
+        </div>
         <p><button class="fp-btn d" type="submit">저장</button></p>
       </form>
       <p class="fp-hint">이름·소속·등록번호를 바꾸려면 소통마케팅센터에 알려 주세요(확인 후 고칩니다).</p>

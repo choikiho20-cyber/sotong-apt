@@ -9,7 +9,8 @@ const IDLE_LOCK_DAYS = 120;       // 90일 미접속 알림 + 30일 → 잠금
 const CLEANUP_AFTER_DAYS = 30;    // 잠긴 뒤 이만큼 지나면 운영자 화면 「정리 대상」
 const TERMS_VER = '2026-12-19';
 const RESERVED = new Set(['apply', 'super-admin', 'api', 't', 'assets', 'tools', 'admin', 'index', 'robots', 'sitemap',
-  'fp', 'og', 'www', 'blog', 'posts', 'privacy', 'login', 'logout', 'about', 'help', 'static', 'favicon', 'my', 'sa', 'notice']);
+  'fp', 'og', 'www', 'blog', 'posts', 'privacy', 'login', 'logout', 'about', 'help', 'static', 'favicon', 'my', 'sa', 'notice',
+  'terms', 'fp-notice', 'sotong', 'sotongfp', 'support', 'contact']);   // site/ 의 화면 이름은 전부 여기 있어야 한다(build_fp.py 가 검사)
 const ID_RE = /^[a-z][a-z0-9-]{2,29}$/;
 const SAFE = /^[^<>"'`\\&\u0000-\u001f]*$/;   // 화면·속성·구조화 데이터 어디에 들어가도 안전한 글자만
 const ROOT_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
@@ -85,13 +86,14 @@ async function checkPw(env, pw, stored) {
   return got.length === h.length && [...got].reduce((a, c, i) => a | (c.charCodeAt(0) ^ h.charCodeAt(i)), 0) === 0;
 }
 const cookieOf = (req, name) => (req.headers.get('Cookie') || '').split(/;\s*/).find(c => c.startsWith(name + '='))?.slice(name.length + 1) || '';
-async function makeTicket(env, who, hours) {
+// bind = 저장된 비밀번호 해시 — 비밀번호를 바꾸면 다른 기기의 옛 쿠키가 전부 무효가 된다
+async function makeTicket(env, who, hours, bind = '') {
   const exp = Date.now() + hours * 3600000;
-  return `${who}.${exp}.${await hmac(env, `${who}.${exp}`)}`;
+  return `${who}.${exp}.${await hmac(env, `${who}.${exp}.${bind}`)}`;
 }
-async function readTicket(env, v, who) {
+async function readTicket(env, v, who, bind = '') {
   const [w, exp, sig] = decodeURIComponent(v).split('.');
-  return !!sig && w === who && +exp > Date.now() && sig === await hmac(env, `${w}.${exp}`);
+  return !!sig && w === who && +exp > Date.now() && sig === await hmac(env, `${w}.${exp}.${bind}`);
 }
 
 // 같은 열쇠로 max 번 틀리면 mins 분 잠금 (운영자·설계사 로그인, 신청 남발)
@@ -281,18 +283,20 @@ async function mine(env, req, p, sub) {
   const ck = 'fp_' + p.id.replace(/-/g, '_');
   const cookie = v => `${ck}=${v}; Path=/${p.id}/; Max-Age=${v ? 2592000 : 0}; HttpOnly; Secure; SameSite=Lax`;
   if (sub === 'login' && req.method === 'POST') {
-    if (await isLocked(env, 'pl:' + p.id) || await isLocked(env, 'plip:' + ipOf(req), 20)) return json({ error: '여러 번 틀려 30분 동안 잠겼습니다.' }, 429);
+    // 잠금은 (아이디, 접속 위치) 짝으로 — 남이 일부러 틀려서 본인을 못 들어오게 막지 못하게
+    const k = `pl:${p.id}:${ipOf(req)}`;
+    if (await isLocked(env, k) || await isLocked(env, 'plip:' + ipOf(req), 20)) return json({ error: '여러 번 틀려 30분 동안 잠겼습니다.' }, 429);
     const { password } = await req.json().catch(() => ({}));
     if (!await checkPw(env, String(password || ''), p.pw)) {
-      await addFail(env, 'pl:' + p.id); await addFail(env, 'plip:' + ipOf(req), 20);
+      await addFail(env, k); await addFail(env, 'plip:' + ipOf(req), 20);
       return json({ error: '비밀번호가 다릅니다.' }, 401);
     }
-    await clearFail(env, 'pl:' + p.id);
+    await clearFail(env, k);
     await touch(env, p.id);
-    return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30)) });
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, p.pw)) });
   }
   if (sub === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': cookie('') });
-  if (!await readTicket(env, cookieOf(req, ck), p.id)) return json({ error: '로그인이 필요합니다.', login: true }, 401);
+  if (!await readTicket(env, cookieOf(req, ck), p.id, p.pw)) return json({ error: '로그인이 필요합니다.', login: true }, 401);
 
   if (sub === 'me' && req.method === 'GET') {
     await touch(env, p.id);   // 들어와 있으면 「쓰는 사람」 — 미접속 잠금이 풀린다
@@ -306,15 +310,19 @@ async function mine(env, req, p, sub) {
     return json({ notice: n || null });
   }
   if (req.method !== 'POST') return json({ error: '없는 창구' }, 404);
+  if (p.status === 'suspended') return json({ error: '정지된 홈페이지는 고칠 수 없습니다. 소통마케팅센터에 문의해 주세요.' }, 403);
   const b = await req.json().catch(() => ({}));
   if (sub === 'me') {
     const { out, errs } = clean(b, EDITABLE.filter(k => k in b), true);
     if (b.new_password && String(b.new_password).length < 8) errs.push('새 비밀번호(8자 이상)');
+    if (b.new_password && !await checkPw(env, String(b.password || ''), p.pw)) errs.push('지금 비밀번호');   // 열린 기기를 주운 사람이 비밀번호를 못 바꾸게
     if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
     const keys = Object.keys(out);
     if (keys.length) await env.DB.prepare(`UPDATE planners SET ${keys.map(k => k + '=?').join(',')} WHERE id=?`).bind(...keys.map(k => out[k]), p.id).run();
-    if (b.new_password) await env.DB.prepare('UPDATE planners SET pw=? WHERE id=?').bind(await hashPw(env, String(b.new_password)), p.id).run();
-    return json({ ok: true });
+    if (!b.new_password) return json({ ok: true });
+    const pw = await hashPw(env, String(b.new_password));
+    await env.DB.prepare('UPDATE planners SET pw=? WHERE id=?').bind(pw, p.id).run();
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, pw)) });   // 이 기기만 새 쿠키
   }
   if (sub === 'consent') {
     if (!b.c1 || !b.c2) return json({ error: '필수 동의 두 가지' }, 400);
@@ -338,12 +346,12 @@ async function planner(env, req, url, id, rest) {
   if (rest.startsWith('api/')) return mine(env, req, p, rest.slice(4));
   if (rest === 'admin' || rest === 'admin/') return rootFile(env, req, '/my', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
   if (rest === 'photo.jpg') {
-    if (!p.photo) return new Response('없음', { status: 404 });
+    if (!p.photo || s !== 'open') return new Response('없음', { status: 404 });   // 닫힌 홈페이지는 사진도 안 내준다
     return new Response(Uint8Array.from(atob(p.photo), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', ...SEC } });
   }
   const isTools = rest === 'tools' || rest.startsWith('tools/');
   if (isTools) {
-    if (!await readTicket(env, cookieOf(req, 'fp_' + id.replace(/-/g, '_')), id)) return Response.redirect(`${site}/admin?next=tools`, 302);
+    if (!await readTicket(env, cookieOf(req, 'fp_' + id.replace(/-/g, '_')), id, p.pw)) return Response.redirect(`${site}/admin?next=tools`, 302);
     if (s === 'need_consent' || s === 'suspended' || s === 'expired') return Response.redirect(`${site}/admin`, 302);
     if (rest.startsWith('tools/api/')) return json({ error: '이 기능(AI)은 무료판에서 준비 중입니다.' }, 501);
   } else if (s !== 'open') return lockPage();

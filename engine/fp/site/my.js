@@ -43,10 +43,10 @@ $('cgo').addEventListener('click', async () => {
 $('ef').addEventListener('submit', async e => {
   e.preventDefault();
   const body = Object.fromEntries(EDIT.map(k => [k, $(k).value]));
-  if ($('new_password').value) body.new_password = $('new_password').value;
+  if ($('new_password').value) { body.new_password = $('new_password').value; body.password = $('cur_password').value; }
   const r = await api('me', body);
-  msg(r.ok ? '저장했습니다. 홈페이지에 바로 반영됩니다.' : r.error, r.ok);
-  if (r.ok) $('new_password').value = '';
+  msg(r.ok ? (body.new_password ? '저장했습니다. 다른 기기에서는 새 비밀번호로 다시 들어가야 합니다.' : '저장했습니다. 홈페이지에 바로 반영됩니다.') : r.error, r.ok);
+  if (r.ok) $('new_password').value = $('cur_password').value = '';
 });
 $('out').addEventListener('click', async () => { await api('logout', {}); show('login'); });
 load();

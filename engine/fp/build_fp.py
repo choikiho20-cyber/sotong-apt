@@ -133,6 +133,9 @@ def main():
     for f in (HERE / "site").iterdir():
         shutil.copy2(f, OUT / f.name)
     worker = (HERE / "worker.js").read_text(encoding="utf-8")
+    reserved = worker.split("const RESERVED", 1)[1].split("]);", 1)[0]
+    loose = [f.stem for f in (HERE / "site").glob("*.html") if f"'{f.stem}'" not in reserved]
+    assert not loose, f"site/ 화면 이름 {loose} 이 worker.js RESERVED 에 없음 — 설계사가 그 아이디로 신청하면 화면을 가로챈다"
     (OUT / "_worker.js").write_text(worker.replace("/*HEADERS*/[]", json.dumps(rules, ensure_ascii=False)), encoding="utf-8")
 
     left = [f"{f.relative_to(OUT)}: {v}" for f in (OUT / "t").rglob("*") if f.is_file() and f.suffix in (".html", ".txt", ".vcf", ".xml", ".json")
