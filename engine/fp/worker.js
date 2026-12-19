@@ -285,7 +285,9 @@ async function mine(env, req, p, sub) {
   // 비밀번호 맞히기 잠금 세 겹 — (아이디·접속 위치) 5번/30분, 접속 위치 20번/30분, 아이디 전체 50번/1시간.
   // 한 곳에서 일부러 틀려도 본인은 안 막히고(첫 겹), 여러 곳에서 나눠 맞히기도 막힌다(셋째 겹). 로그인과 「지금 비밀번호」가 같이 쓴다.
   const kp = `pl:${p.id}:${ipOf(req)}`, ki = 'plip:' + ipOf(req), ka = 'pla:' + p.id;
-  const pwLocked = async () => await isLocked(env, kp) || await isLocked(env, ki, 20) || await isLocked(env, ka, 50);
+  // ponytail: 아이디 전체 50번 겹은 남이 일부러 채우면 새 로그인이 1시간 막힌다(이미 로그인된 기기는 30일 쿠키라 그대로 씀).
+  // 그 대가로 여러 곳에서 나눠 맞히기를 막는다. 실제로 당하면 Turnstile(사람 확인)로 바꿀 것.
+  const pwLocked = async (all = true) => await isLocked(env, kp) || await isLocked(env, ki, 20) || (all && await isLocked(env, ka, 50));
   const pwFail = async () => { await addFail(env, kp); await addFail(env, ki, 20); await addFail(env, ka, 50, 60); };
   if (sub === 'login' && req.method === 'POST') {
     if (await pwLocked()) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
@@ -294,7 +296,7 @@ async function mine(env, req, p, sub) {
       await pwFail();
       return json({ error: '비밀번호가 다릅니다.' }, 401);
     }
-    await clearFail(env, kp);
+    await clearFail(env, kp); await clearFail(env, ka);
     await touch(env, p.id);
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, p.pw)) });
   }
@@ -319,7 +321,7 @@ async function mine(env, req, p, sub) {
     const { out, errs } = clean(b, EDITABLE.filter(k => k in b), true);
     if (b.new_password && String(b.new_password).length < 8) errs.push('새 비밀번호(8자 이상)');
     if (b.new_password) {   // 열린 기기를 주운 사람이 비밀번호를 못 바꾸게 — 로그인과 같은 잠금
-      if (await pwLocked()) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
+      if (await pwLocked(false)) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);   // 로그인된 본인은 아이디 전체 겹에 안 걸림
       if (!await checkPw(env, String(b.password || ''), p.pw)) { await pwFail(); errs.push('지금 비밀번호'); }
     }
     if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
