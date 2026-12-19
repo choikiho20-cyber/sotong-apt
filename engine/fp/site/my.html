@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>내 홈페이지 관리</title>
+<link rel="stylesheet" href="/fp.css">
+</head>
+<body>
+<main class="fp-wrap">
+  <h1 style="font-size:22px">내 홈페이지 관리 <small id="who" style="font-weight:400;color:#666"></small></h1>
+  <div id="msg"></div>
+
+  <section class="fp-card fp-hide" id="login">
+    <h2>들어가기</h2>
+    <form id="lf"><label for="pw">비밀번호</label><input type="password" id="pw" autocomplete="current-password">
+    <p><button class="fp-btn d" type="submit">들어가기</button></p></form>
+    <p class="fp-hint">비밀번호를 잊으셨으면 소통마케팅센터 단체방이나 메일로 알려 주세요.</p>
+  </section>
+
+  <section class="fp-card fp-hide" id="consent">
+    <h2>처음 오셨네요 — 동의가 필요합니다</h2>
+    <p class="fp-hint">지점에서 한꺼번에 신청해 주신 경우, 본인 동의를 받은 뒤에 홈페이지가 열립니다. 전문: <a href="/terms" target="_blank" rel="noopener">약관·개인정보 안내</a></p>
+    <label class="fp-check"><input type="checkbox" id="c1"> <span>[필수] 개인정보 수집·이용에 동의합니다</span></label>
+    <label class="fp-check"><input type="checkbox" id="c2"> <span>[필수] 이용약관에 동의합니다</span></label>
+    <label class="fp-check"><input type="checkbox" id="c3"> <span>[선택] 새 기능·영업 팁·교육 소식을 받겠습니다</span></label>
+    <p><button class="fp-btn y" id="cgo">동의하고 시작하기</button></p>
+  </section>
+
+  <div id="main" class="fp-hide">
+    <section class="fp-card">
+      <h2>지금 상태</h2>
+      <p id="state"></p>
+      <p><a class="fp-btn y" id="tools" href="#">업무 도구 열기</a> <a class="fp-btn l" id="home" href="#">내 홈페이지 보기</a> <button class="fp-btn l" id="out">나가기</button></p>
+    </section>
+    <section class="fp-card">
+      <h2>내 정보 고치기 <small class="fp-hint">저장하면 홈페이지에 바로 바뀝니다</small></h2>
+      <form id="ef">
+        <div class="fp-grid">
+          <div><label for="region">활동 지역</label><input type="text" id="region" maxlength="20"></div>
+          <div><label for="phone">휴대폰</label><input type="tel" id="phone" maxlength="13"></div>
+        </div>
+        <label for="kakao">카카오톡 상담 주소</label><input type="url" id="kakao" maxlength="120">
+        <label for="tagline">한 줄 소개</label><input type="text" id="tagline" maxlength="60">
+        <label for="intro">소개 글</label><textarea id="intro" maxlength="400"></textarea>
+        <div class="fp-grid">
+          <div><label for="review">준법감시 확인필 번호</label><input type="text" id="review" maxlength="60"></div>
+          <div><label for="review_valid">확인필 유효기간</label><input type="text" id="review_valid" maxlength="40"></div>
+        </div>
+        <label for="new_password">새 비밀번호 <small>바꿀 때만</small></label><input type="password" id="new_password" autocomplete="new-password">
+        <p><button class="fp-btn d" type="submit">저장</button></p>
+      </form>
+      <p class="fp-hint">이름·소속·등록번호를 바꾸려면 소통마케팅센터에 알려 주세요(확인 후 고칩니다).</p>
+    </section>
+  </div>
+</main>
+<p class="fp-foot">홈페이지 제작 <a href="https://sotongmk.com" rel="noopener">소통마케팅센터</a></p>
+<script src="/my.js"></script>
+</body>
+</html>

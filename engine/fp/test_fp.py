@@ -1,0 +1,196 @@
+# -*- coding: utf-8 -*-
+"""sotongfp 자체검사 — 로컬 시험 서버(wrangler pages dev)에 가짜 설계사로 처음부터 끝까지.
+  1) cd engine/fp && npx wrangler pages dev --port 8796 --binding SA_PASSWORD=local-test-1234 --binding SIGN_KEY=local-sign-key-only-for-dev
+  2) python -X utf8 engine/fp/test_fp.py [http://127.0.0.1:8796]
+로컬 D1 에서만 돈다(실서버 명단을 건드리지 않음). 매번 시험용 아이디를 새로 지어 겹치지 않게 한다.
+한 시간 안에 두 번 넘게 돌리면 「신청 5건/시간」 잠금에 걸린다 → npx wrangler d1 execute sotongfp --local --command "DELETE FROM fails" """
+import json
+import pathlib
+import random
+import string
+import sys
+import urllib.error
+import urllib.request
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8796").rstrip("/")
+SA_PW = "local-test-1234" if "127.0.0.1" in BASE or "localhost" in BASE else \
+    (pathlib.Path.home() / ".sotong" / "sotongfp_admin.txt").read_text().strip()   # 실서버 — 화면에 안 찍는다
+tag = "".join(random.choices(string.ascii_lowercase, k=4))
+A, B, C = f"ta{tag}", f"tb{tag}", f"tc{tag}"
+fails = []
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+OPEN = urllib.request.build_opener(NoRedirect)
+
+
+def req(path, body=None, cookie="", method=None):
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(BASE + path, data=data, method=method or ("POST" if data else "GET"),
+                               headers={"Content-Type": "application/json", "Cookie": cookie,
+                                        "User-Agent": "Mozilla/5.0 (sotongfp test)"})   # 기본 Python-urllib 은 Cloudflare 가 403
+    try:
+        res = OPEN.open(r)
+    except urllib.error.HTTPError as e:
+        res = e
+    text = res.read().decode("utf-8", "replace")
+    setc = [v.split(";")[0] for k, v in res.headers.items() if k.lower() == "set-cookie"]
+    return res.status, text, res.headers, setc
+
+
+def check(name, ok, extra=""):
+    print(("  OK " if ok else "  XX ") + name + ("" if ok else f"  ← {extra}"))
+    if not ok:
+        fails.append(name)
+
+
+def person(i, **kw):
+    d = {"id": i, "name": "최수진", "region": "제천", "phone": "010-1234-5678", "email": f"{i}@example.com",
+         "kakao": "https://open.kakao.com/o/abcDEF12", "tagline": "제천에서 보험금 청구부터 보장 정리까지 돕습니다",
+         "intro": "편하게 물어보세요.", "agency": "가나보험대리점", "agency_reg": "제2020-01234호", "reg": "2020123456",
+         "review": "", "review_valid": "", "password": "pass-word-1", "c1": True, "c2": True, "c3": True}
+    d.update(kw)
+    return d
+
+
+print(f"시험 서버 {BASE}  아이디 {A} {B} {C}")
+s, t, h, _ = req("/")
+check("첫 화면 열림", s == 200 and "1년 무료" in t, s)
+check("첫 화면 보안 머리글", "default-src 'self'" in (h.get("Content-Security-Policy") or ""))
+s, t, *_ = req(f"/api/check-id?id={A}")
+check("빈 아이디 확인", json.loads(t)["ok"] is True, t)
+s, t, *_ = req("/api/check-id?id=apply")
+check("예약어 아이디 막힘", json.loads(t)["ok"] is False, t)
+
+s, t, *_ = req("/api/apply", person(A))
+check("신청 A", s == 200 and json.loads(t).get("ok"), t)
+s, t, *_ = req("/api/apply", person(A))
+check("같은 아이디 다시 신청 막힘", s == 409, s)
+s, t, *_ = req("/api/apply", person(B, tagline='<script>alert(1)</script>'))
+check("꺾쇠 넣은 소개 막힘", s == 400 and "꺾쇠" in t, t)
+s, t, *_ = req("/api/apply", person(B, c2=False))
+check("필수 동의 없으면 막힘", s == 400, s)
+s, t, *_ = req("/api/apply", person(B, reg=""))
+check("등록번호 비면 막힘", s == 400 and "등록번호" in t, t)
+s, t, *_ = req("/api/apply", person(B, name="김민호", phone="01099998888"))
+check("신청 B", s == 200, t)
+
+s, t, h, _ = req(f"/{A}")
+check("끝 / 없으면 붙여서 넘김", s == 301 and (h.get("Location") or "").endswith(f"/{A}/"), (s, h.get("Location")))
+s, t, h, _ = req(f"/{A}/")
+check("A 홈페이지 열림·이름 채움", s == 200 and "최수진" in t and "⟦" not in t, s)
+check("A 연락처·등록번호 채움", "010-1234-5678" in t and "2020123456" in t and "가나보험대리점" in t)
+check("검색 확인 전엔 noindex", 'content="noindex' in t and "noindex" in (h.get("X-Robots-Tag") or ""))
+check("홈페이지 CSP 지문 머리글", "sha256-" in (h.get("Content-Security-Policy") or ""))
+s, t, h, _ = req(f"/{A}/blog.html")
+check(".html 주소도 /아이디/ 안에서", (s == 200 and "최수진" in t) or (s in (301, 308) and (h.get("Location") or "").startswith(f"/{A}/blog")),
+      (s, h.get("Location")))   # 로컬은 그대로 200, 실서버 Pages 는 308 로 .html 을 뗀다
+s, t, *_ = req(f"/{A}/blog")
+check("블로그 열림", s == 200 and "최수진" in t, s)
+s, t, *_ = req(f"/{A}/contact.vcf")
+check("연락처 파일 채움", "FN:보험설계사 최수진" in t, t[:80])
+s, *_ = req("/t/index.html")
+check("빈칸 틀 직접 못 엶", s == 404, s)
+s, *_ = req("/my")
+check("관리 화면 원본 직접 못 엶", s == 404, s)
+
+s, t, h, _ = req(f"/{A}/tools/")
+check("로그인 전 도구 → 관리 화면으로", s == 302 and "admin?next=tools" in (h.get("Location") or ""), (s, h.get("Location")))
+s, t, *_ = req(f"/{A}/api/login", {"password": "wrong-pass"})
+check("틀린 비밀번호 막힘", s == 401, s)
+s, t, h, ck = req(f"/{A}/api/login", {"password": "pass-word-1"})
+check("A 로그인", s == 200 and ck, t)
+CA = "; ".join(ck)
+s, t, *_ = req(f"/{A}/tools/", cookie=CA)
+check("A 도구 열림·소식 카드 붙음", s == 200 and "fp-notice.js" in t and "⟦" not in t, s)
+s, t, *_ = req(f"/{A}/tools/common/store.js", cookie=CA)
+check("도구 저장소 이름에 아이디", f'"boheom-tools-{A}"' in t and '"boheom-tools"' not in t)
+s, t, *_ = req(f"/{A}/tools/claim/", cookie=CA)
+check("도구 속 맨앞 주소가 /아이디/ 아래로", s == 200 and '"/assets/' not in t and f'"/{A}/assets/pwa.js' in t, s)
+s, t, *_ = req(f"/{B}/tools/", cookie=CA)
+check("A 쿠키로 B 도구 못 엶", s == 302, s)
+s, t, *_ = req(f"/{A}/tools/api/extract", {"x": 1}, cookie=CA)
+check("AI 창구는 준비 중", s == 501, s)
+s, t, *_ = req(f"/{A}/api/me", cookie=CA)
+me = json.loads(t)
+check("내 정보·상태 open", me.get("state") == "open" and "pw" not in me, t[:120])
+s, t, *_ = req(f"/{A}/api/me", {"tagline": "바뀐 한 줄 소개입니다 제천"}, cookie=CA)
+s, t, *_ = req(f"/{A}/")
+check("고친 한 줄 소개가 바로 반영", "바뀐 한 줄 소개입니다 제천" in t)
+s, t, *_ = req(f"/{A}/api/me", {"tagline": 'x" onload="alert(1)'}, cookie=CA)
+check("본인 수정도 따옴표 막힘", s == 400, s)
+
+# 운영자
+s, t, *_ = req("/api/sa/list")
+check("운영자 로그인 전 막힘", s == 401, s)
+s, t, *_ = req("/api/sa/login", {"password": "nope"})
+check("운영자 틀린 비밀번호", s == 401, s)
+s, t, h, ck = req("/api/sa/login", {"password": SA_PW})
+SA = "; ".join(ck)
+check("운영자 로그인", s == 200 and SA, t)
+s, t, *_ = req("/api/sa/list", cookie=SA)
+L = json.loads(t)
+check("명단에 A·B", {A, B} <= {p["id"] for p in L["planners"]})
+s, t, *_ = req("/api/sa/act", {"id": A, "act": "verify"}, cookie=SA)
+s, t, *_ = req("/sitemap.xml")
+check("확인하면 사이트맵에 들어감", f"/{A}/" in t and f"/{B}/" not in t, t[:200])
+s, t, h, _ = req(f"/{A}/")
+check("확인 뒤 noindex 풀림(실주소)", 'content="noindex' not in t or "pages.dev" in BASE)
+
+# 엑셀 일괄
+rows = [{"id": C, "name": "박지점", "region": "서울", "phone": "010-2222-3333", "email": f"{C}@example.com",
+         "kakao": "https://pf.kakao.com/_abc", "tagline": "서울 보험 상담을 돕는 설계사", "agency": "다라대리점",
+         "agency_reg": "제2021-1호", "reg": "2021000001"},
+        {"id": "Bad ID", "name": "x"}]
+s, t, *_ = req("/api/sa/import", {"rows": rows, "dry": True}, cookie=SA)
+R = json.loads(t)["results"]
+check("일괄 검사: 1 통과 1 거절", [r["ok"] for r in R] == [True, False], t)
+s, t, *_ = req("/api/sa/import", {"rows": rows[:1]}, cookie=SA)
+temp = json.loads(t)["results"][0].get("temp")
+check("일괄 만들기·임시 비밀번호", bool(temp), t)
+s, t, *_ = req(f"/{C}/")
+check("동의 전엔 홈페이지 닫힘", "점검" in t, t[:100])
+s, t, h, ck = req(f"/{C}/api/login", {"password": temp})
+CC = "; ".join(ck)
+s, t, *_ = req(f"/{C}/api/me", cookie=CC)
+check("첫 로그인 → 동의 대기", json.loads(t).get("state") == "need_consent", t[:100])
+s, t, *_ = req(f"/{C}/api/consent", {"c1": True, "c2": True, "c3": False}, cookie=CC)
+s, t, *_ = req(f"/{C}/")
+check("본인 동의 뒤 열림", s == 200 and "박지점" in t, t[:100])
+
+# 소식
+s, t, *_ = req("/api/sa/notice", {"kind": "영업 팁", "body": "연말 청구 문의가 많습니다.", "link": "hidden/", "link_label": "숨은 보험금", "target": "지역:제천", "days": 3}, cookie=SA)
+check("소식 보내기", s == 200, t)
+s, t, *_ = req(f"/{A}/api/notice", cookie=CA)
+n = json.loads(t).get("notice")
+check("제천 설계사 A 에게 소식", n and n["body"].startswith("연말"), t)
+s, t, *_ = req(f"/{C}/api/notice", cookie=CC)
+nc = json.loads(t).get("notice")
+check("서울 설계사 C 에게는 안 감", not nc or nc["id"] != n["id"], t)
+s, t, *_ = req(f"/{A}/api/notice-read", {"id": n["id"]}, cookie=CA)
+s, t, *_ = req("/api/sa/list", cookie=SA)
+check("읽음 1", any(x["id"] == n["id"] and x["reads"] == 1 for x in json.loads(t)["notices"]), t[-200:])
+
+# 정지·연장
+s, t, *_ = req("/api/sa/act", {"id": B, "act": "suspend"}, cookie=SA)
+s, t, *_ = req(f"/{B}/")
+check("정지하면 닫힘", "점검" in t)
+s, t, *_ = req("/api/sa/act", {"id": B, "act": "restore"}, cookie=SA)
+s, t, *_ = req(f"/{B}/")
+check("복구하면 열림", "김민호" in t)
+before = next(p for p in L["planners"] if p["id"] == A)["expires_at"]
+s, t, *_ = req("/api/sa/act", {"id": A, "act": "extend"}, cookie=SA)
+s, t, *_ = req("/api/sa/list", cookie=SA)
+after = next(p for p in json.loads(t)["planners"] if p["id"] == A)["expires_at"]
+check("+1년 연장", after[:4] == str(int(before[:4]) + 1), (before, after))
+for i in (A, B, C):
+    req("/api/sa/act", {"id": i, "act": "delete"}, cookie=SA)
+s, *_ = req(f"/{A}/")
+check("삭제하면 없는 주소", s == 404, s)
+
+print(f"\n{'통과' if not fails else '실패 ' + str(len(fails)) + '건: ' + ', '.join(fails)}")
+sys.exit(1 if fails else 0)

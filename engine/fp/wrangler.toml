@@ -1,0 +1,9 @@
+﻿# 설계사 홈페이지 한 곳(sotongfp) — Pages 프로젝트. 올리기는 deploy_fp.py
+name = "sotongfp"
+pages_build_output_dir = "out"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sotongfp"
+database_id = "69985064-86f2-4d72-9be3-187469ae29c4"

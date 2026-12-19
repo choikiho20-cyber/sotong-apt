@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>설계사 홈페이지 무료 신청 | 소통마케팅센터</title>
+<meta name="description" content="보험설계사 홈페이지와 업무 도구 1년 무료 신청서">
+<link rel="stylesheet" href="/fp.css">
+</head>
+<body>
+<header class="fp-hero" style="padding:30px 20px 26px"><h1 style="font-size:24px">설계사 홈페이지 <b>1년 무료</b> 신청</h1>
+<p>빈칸을 채우고 신청하면 바로 내 홈페이지가 열립니다. 5분이면 됩니다.</p></header>
+<main class="fp-wrap">
+<form id="f" novalidate>
+  <section class="fp-card">
+    <h2>1. 내 주소</h2>
+    <label for="id">영문 아이디 <small>명함·여권 영문 이름 그대로(예: choisujin). 같은 이름이 있으면 지역을 붙이세요(choisujin-jecheon)</small></label>
+    <div class="fp-id"><span id="host"></span><input type="text" id="id" name="id" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" required></div>
+    <p class="fp-hint" id="idmsg"></p>
+  </section>
+
+  <section class="fp-card">
+    <h2>2. 나를 소개하는 칸</h2>
+    <div class="fp-grid">
+      <div><label for="name">이름</label><input type="text" id="name" name="name" maxlength="20" required></div>
+      <div><label for="region">활동 지역 <small>예: 제천</small></label><input type="text" id="region" name="region" maxlength="20" required></div>
+      <div><label for="phone">휴대폰</label><input type="tel" id="phone" name="phone" placeholder="010-0000-0000" maxlength="13" required></div>
+      <div><label for="email">메일 <small>무료 기간·정리 안내를 받습니다</small></label><input type="email" id="email" name="email" maxlength="100" required></div>
+    </div>
+    <label for="kakao">카카오톡 상담 주소 <small>오픈채팅이나 채널 주소(https://open.kakao.com/…)</small></label>
+    <input type="url" id="kakao" name="kakao" maxlength="120" placeholder="https://open.kakao.com/o/..." required>
+    <label for="tagline">한 줄 소개 <small>첫 화면 큰 글씨(5~60자)</small></label>
+    <input type="text" id="tagline" name="tagline" maxlength="60" placeholder="예: 제천에서 보험금 청구부터 보장 정리까지 곁에서 돕습니다" required>
+    <label for="intro">소개 글 <small>선택, 400자 안</small></label>
+    <textarea id="intro" name="intro" maxlength="400"></textarea>
+    <label for="photo">내 사진 <small>선택 — 없으면 기본 그림이 들어갑니다</small></label>
+    <input type="file" id="photo" accept="image/*">
+    <p class="fp-hint" id="photomsg"></p>
+  </section>
+
+  <section class="fp-card">
+    <h2>3. 법으로 꼭 적어야 하는 칸</h2>
+    <p class="fp-hint">보험 광고에는 소속과 등록번호를 반드시 표시해야 합니다. 홈페이지 맨 아래에 그대로 나갑니다.</p>
+    <div class="fp-grid">
+      <div><label for="agency">소속 보험대리점명</label><input type="text" id="agency" name="agency" maxlength="40" required></div>
+      <div><label for="agency_reg">대리점 등록번호</label><input type="text" id="agency_reg" name="agency_reg" maxlength="30" required></div>
+      <div><label for="reg">설계사 협회 등록번호</label><input type="text" id="reg" name="reg" maxlength="30" required></div>
+    </div>
+    <div class="fp-grid">
+      <div><label for="review">준법감시 확인필 번호 <small>선택 — 나중에 넣어도 됩니다</small></label><input type="text" id="review" name="review" maxlength="60"></div>
+      <div><label for="review_valid">확인필 유효기간 <small>선택</small></label><input type="text" id="review_valid" name="review_valid" maxlength="40"></div>
+    </div>
+  </section>
+
+  <section class="fp-card">
+    <h2>4. 비밀번호</h2>
+    <p class="fp-hint">업무 도구와 관리 화면에 들어갈 때 씁니다.</p>
+    <div class="fp-grid">
+      <div><label for="password">비밀번호 <small>8자 이상</small></label><input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required></div>
+      <div><label for="password2">한 번 더</label><input type="password" id="password2" autocomplete="new-password" minlength="8" required></div>
+    </div>
+  </section>
+
+  <section class="fp-card">
+    <h2>5. 동의</h2>
+    <p class="fp-hint">전문은 <a href="/terms" target="_blank" rel="noopener">약관·개인정보 안내</a>에서 보실 수 있습니다.</p>
+    <label class="fp-check"><input type="checkbox" id="c1"> <span>[필수] 개인정보 수집·이용에 동의합니다 <small>(홈페이지 제작·운영, 법정 표기, 안내 연락)</small></span></label>
+    <label class="fp-check"><input type="checkbox" id="c2"> <span>[필수] 이용약관에 동의합니다 <small>(1년 무료 후 유료 전환 가능·30일 전 안내, 90일 미접속 시 알림 후 정리)</small></span></label>
+    <label class="fp-check"><input type="checkbox" id="c3"> <span>[선택] 새 기능·영업 팁·교육 소식을 받겠습니다 <small>(동의하지 않아도 똑같이 쓰실 수 있습니다)</small></span></label>
+    <div class="fp-hp" aria-hidden="true"><label for="website">웹사이트</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+  </section>
+
+  <div id="msg"></div>
+  <p style="text-align:center"><button class="fp-btn y" id="go" type="submit">신청하고 바로 열기</button></p>
+</form>
+<section class="fp-card fp-hide" id="done">
+  <h2>신청 완료! 홈페이지가 열렸습니다</h2>
+  <p>내 홈페이지: <a id="home" href="#"></a></p>
+  <p>업무 도구·관리: <a id="adm" href="#"></a> (방금 정한 비밀번호로 들어갑니다)</p>
+  <p class="fp-hint">검색엔진 공개는 소통마케팅센터가 등록번호를 확인한 뒤에 합니다. 그 전에도 주소를 명함처럼 보내실 수 있습니다.</p>
+</section>
+</main>
+<p class="fp-foot">홈페이지 제작 <a href="https://sotongmk.com" rel="noopener">소통마케팅센터</a></p>
+<script src="/apply.js"></script>
+</body>
+</html>

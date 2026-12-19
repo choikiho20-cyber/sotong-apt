@@ -1,0 +1,148 @@
+# -*- coding: utf-8 -*-
+"""설계사 홈페이지 한 곳(sotongfp) — 틀 한 번 짓기.   python -X utf8 engine/fp/build_fp.py
+
+설계사마다 짓지 않는다. 보험 단지 build.py 로 「표본 설계사」 한 명을 짓고, 그 사람 값(이름·전화·등록번호…)을
+⟦name⟧ 같은 빈칸으로 바꿔 out/t/ 에 둔다. 접속하면 _worker.js 가 명단(D1)의 값으로 빈칸을 채워 보여 준다.
+그래서 신청 즉시 열리고, 정보를 고치면 바로 바뀌고, 설계사 수만큼 파일이 늘지 않는다.
+
+  out/            Pages 에 올리는 폴더 (deploy_fp.py)
+  ├ _worker.js    worker.js + 보안 머리글 표
+  ├ t/            빈칸 틀 (직접 열 수 없음 — 일꾼이 /<아이디>/… 로만 내준다)
+  └ index.html · apply.html · super-admin.html · fp.js · fp.css …   site/ 그대로
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ENGINE = HERE.parent
+WORK = HERE / "_build"
+UNIT = WORK / "unit"
+OUT = HERE / "out"
+SAMPLE = ENGINE.parent / "units" / "demo-insurance" / "config.json"
+
+# 표본 값 → 빈칸. 표본 값은 틀 어디에도 원래 없는 글자여야 한다(마지막에 남은 게 없는지 검사).
+# 순서 중요: 긴 것·하이픈 전화부터.
+SENT = {
+    "name": "홍표본",
+    "region": "표본시",
+    "phone": "010-5555-0167",
+    "phone_digits": "01055550167",
+    "tagline": "표본한줄소개문구",
+    "intro": "표본자기소개문단",
+    "kakao": "https://open.kakao.com/o/pyobonKK",
+    "site": "https://pyobon-site.kr",
+    "reg": "표본협회등록번호",
+    "agency": "표본보험대리점",
+    "agency_reg": "표본대리점등록번호",
+    "review": "표본심의필번호",
+    "review_valid": "표본심의유효기간",
+}
+HERO = "assets/hero.svg"   # 사진을 올린 사람은 일꾼이 photo.jpg 로 바꾼다
+
+
+def base_config():
+    cfg = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    s = SENT
+    cfg.update({
+        "name": s["name"], "region": s["region"], "region_official": s["region"], "years": "", "eyebrow": "",
+        "tagline": s["tagline"], "intro": s["intro"], "phone": s["phone"], "kakao_url": s["kakao"],
+        "site_url": s["site"], "registration_no": s["reg"], "agency_name": s["agency"],
+        "agency_reg_no": s["agency_reg"], "review_no": s["review"], "review_valid": s["review_valid"],
+        "og_title": "", "og_description": "", "og_image": "", "hero_image": HERO, "hero_cutout": "",
+        "hero_video": "", "same_as": [], "affiliation": "", "affiliation_short": "",
+        # 본인이 말하지 않은 실적·자격·사례·약속은 내보내지 않는다(심의 반려·허위 표시)
+        "career": ["보험금 청구 접수부터 지급 확인까지 동행", f"{s['region']} 상담"],
+        "chips": [f"{s['region']} 상담"], "badges": [], "stats": [], "credentials_are_samples": False,
+        "cases": [], "cases_are_samples": False, "after_promises": [], "landings": {},
+        "license_general": False, "license_life": False,
+        "track_url": "", "naver_verification": "", "admin_repo": "", "notice": "", "notice_on": False,
+        "tools_links": [],
+    })
+    for sit in cfg.get("situations", []):   # 표본 세대의 글로 가는 링크 — 새 사람에겐 그 글이 없다
+        sit.pop("link", None), sit.pop("link_label", None)
+    return cfg
+
+
+def tokenize(dist):
+    """표본 값을 ⟦빈칸⟧으로. 글자 파일만."""
+    n = 0
+    for f in dist.rglob("*"):
+        if not f.is_file() or f.suffix not in (".html", ".txt", ".vcf", ".xml", ".json", ".webmanifest"):
+            continue
+        t = f.read_text(encoding="utf-8")
+        t2 = t
+        for k, v in SENT.items():
+            t2 = t2.replace(v, f"⟦{k}⟧")
+        if t2 != t:
+            f.write_text(t2, encoding="utf-8")
+            n += 1
+    return n
+
+
+def parse_headers(text):
+    """_headers → [[경로, [[머리, 값 또는 None(떼기)]…]]…] — 일꾼이 /<아이디>/ 를 뗀 경로로 맞춘다."""
+    rules, cur = [], None
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if not line.startswith(" "):
+            cur = [line.strip(), []]
+            rules.append(cur)
+        elif line.strip().startswith("!"):
+            cur[1].append([line.strip()[1:].strip(), None])
+        else:
+            k, v = line.strip().split(":", 1)
+            cur[1].append([k.strip(), v.strip()])
+    return rules
+
+
+def check_scripts(t_dir):
+    """빈칸이 인라인 스크립트·on…= 안에 있으면 사람마다 지문(CSP 해시)이 달라져 막힌다."""
+    bad = []
+    for f in t_dir.rglob("*.html"):
+        h = f.read_text(encoding="utf-8")
+        for m in re.finditer(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", h, re.S):
+            if "⟦" in m.group(2) and not re.search(r'type="application/(ld\+)?json"', m.group(1)):
+                bad.append(f"{f.relative_to(t_dir)}: 스크립트")
+        if re.search(r'\son[a-z]+="[^"]*⟦', h):
+            bad.append(f"{f.relative_to(t_dir)}: on…=")
+    return bad
+
+
+def main():
+    if UNIT.exists():
+        shutil.rmtree(UNIT)
+    (UNIT / "content").mkdir(parents=True)
+    (UNIT / "config.json").write_text(json.dumps(base_config(), ensure_ascii=False, indent=1), encoding="utf-8")
+    r = subprocess.run([sys.executable, "-X", "utf8", str(ENGINE / "insurance" / "build.py"), str(UNIT)],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        sys.exit("보험 build.py 실패:\n" + r.stdout[-2000:] + r.stderr[-2000:])
+    dist = UNIT / "dist"
+    rules = parse_headers((dist / "_headers").read_text(encoding="utf-8"))
+    print(f"빈칸 넣은 파일 {tokenize(dist)}개")
+
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    shutil.copytree(dist, OUT / "t", ignore=shutil.ignore_patterns(
+        "_worker.js", "_headers", "admin.html", "admin-data.json", "robots.txt", "sitemap.xml", "[0-9a-f]" * 32 + ".txt"))
+    for f in (HERE / "site").iterdir():
+        shutil.copy2(f, OUT / f.name)
+    worker = (HERE / "worker.js").read_text(encoding="utf-8")
+    (OUT / "_worker.js").write_text(worker.replace("/*HEADERS*/[]", json.dumps(rules, ensure_ascii=False)), encoding="utf-8")
+
+    left = [f"{f.relative_to(OUT)}: {v}" for f in (OUT / "t").rglob("*") if f.is_file() and f.suffix in (".html", ".txt", ".vcf", ".xml", ".json")
+            for v in SENT.values() if v in f.read_text(encoding="utf-8")]
+    bad = check_scripts(OUT / "t")
+    assert "⟦name⟧" in (OUT / "t" / "index.html").read_text(encoding="utf-8"), "첫 화면에 이름 빈칸이 없다"
+    assert not left, "표본 값이 남았다: " + ", ".join(left[:5])
+    assert not bad, "빈칸이 인라인 코드 안에 있다(CSP 지문 깨짐): " + ", ".join(bad[:5])
+    print(f"틀 완료: {OUT}  (파일 {sum(1 for _ in OUT.rglob('*') if _.is_file())}개, 보안 머리글 규칙 {len(rules)}개)")
+
+
+if __name__ == "__main__":
+    main()

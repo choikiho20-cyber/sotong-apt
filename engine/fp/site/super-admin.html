@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>운영자 — 설계사 홈페이지</title>
+<link rel="stylesheet" href="/fp.css">
+</head>
+<body>
+<main class="fp-wrap" style="max-width:1200px">
+  <h1 style="font-size:22px">설계사 홈페이지 운영자 화면</h1>
+  <div id="msg"></div>
+
+  <section class="fp-card fp-hide" id="login">
+    <form id="lf"><label for="pw">운영자 비밀번호</label><input type="password" id="pw" autocomplete="current-password">
+    <p><button class="fp-btn d" type="submit">들어가기</button></p></form>
+  </section>
+
+  <div id="main" class="fp-hide">
+    <section class="fp-card">
+      <h2>설계사 명단 <small class="fp-hint" id="count"></small></h2>
+      <div class="fp-tabs" id="tabs"></div>
+      <p><button class="fp-btn s l" id="mails">이 목록 메일 주소 복사</button> <button class="fp-btn s l" id="mkt">소식 동의자 명단 내려받기(CSV)</button> <button class="fp-btn s l" id="reload">새로고침</button> <button class="fp-btn s l" id="out">나가기</button></p>
+      <div class="fp-scroll"><table class="fp-t"><thead><tr>
+        <th>아이디</th><th>이름·지역</th><th>소속·등록번호</th><th>연락</th><th>상태</th><th>검색</th><th>소식 동의</th><th>무료 끝</th><th>마지막 로그인</th><th>동작</th>
+      </tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="fp-hint">검색 공개 전에 보험협회 설계사 조회(e-클린보험서비스)에서 설계사 등록번호를 확인하세요. 「확인」을 누르면 사이트맵에 들어가 검색엔진에 알려집니다.</p>
+    </section>
+
+    <section class="fp-card">
+      <h2>엑셀로 한꺼번에 만들기 <small class="fp-hint">지점·GA 단위</small></h2>
+      <p class="fp-hint">① <button class="fp-btn s l" id="tpl">엑셀 틀 내려받기</button> → 지점에 보내 채워 받기 → ② 엑셀에서 머리줄까지 칸을 통째로 복사해 아래에 붙여 넣기 → ③ 검사 → 만들기.
+      만들어진 사람은 임시 비밀번호로 첫 로그인을 하며, 그때 <b>본인이 직접 동의</b>해야 홈페이지가 열립니다(지점이 대신 동의할 수 없음).</p>
+      <textarea id="paste" placeholder="엑셀에서 복사한 칸을 여기에 붙여 넣으세요" style="min-height:140px;font-family:monospace;font-size:12px"></textarea>
+      <p><button class="fp-btn s d" id="dry">검사</button> <button class="fp-btn s y" id="make">한꺼번에 만들기</button> <button class="fp-btn s l fp-hide" id="copyres">결과 복사(지점에 보낼 임시 비밀번호)</button></p>
+      <div id="impres"></div>
+    </section>
+
+    <section class="fp-card">
+      <h2>소식 쓰기 <small class="fp-hint">업무 도구 첫 화면 위 카드로 뜹니다</small></h2>
+      <div class="fp-grid">
+        <div><label for="nkind">종류</label><select id="nkind"><option>영업 팁</option><option>응원</option><option>새 기능</option><option>공지</option></select></div>
+        <div><label for="ntarget">받는 사람 <small>* = 전체, 아이디(쉼표), 지역:제천</small></label><input type="text" id="ntarget" value="*"></div>
+        <div><label for="ndays">보이는 기간(일)</label><input type="number" id="ndays" value="7" min="1" max="60"></div>
+      </div>
+      <label for="nbody">내용 <small>300자 안</small></label><textarea id="nbody" maxlength="300"></textarea>
+      <div class="fp-grid">
+        <div><label for="nlink">단추 주소 <small>선택 — 도구 안이면 hidden/ 처럼, 밖이면 https://…</small></label><input type="text" id="nlink"></div>
+        <div><label for="nlabel">단추 글자 <small>선택</small></label><input type="text" id="nlabel" maxlength="20"></div>
+      </div>
+      <p><button class="fp-btn d" id="nsend">보내기</button></p>
+      <div class="fp-scroll"><table class="fp-t"><thead><tr><th>#</th><th>종류</th><th>내용</th><th>받는 사람</th><th>기간</th><th>읽음</th><th></th></tr></thead><tbody id="nrows"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<script src="/sa.js"></script>
+</body>
+</html>

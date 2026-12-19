@@ -1,0 +1,414 @@
+// 설계사 홈페이지 한 곳(sotongfp) 일꾼 — build_fp.py 가 out/_worker.js 로 복사하면서 보안 머리글 표를 채운다.
+// /<아이디>/… 는 out/t/ 의 빈칸 틀을 명단(D1 planners)의 값으로 채워 내준다. 신청 즉시 열리고, 고치면 바로 바뀐다.
+// 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추). 바인딩: DB(D1), ASSETS.
+const HEADERS = /*HEADERS*/[];
+
+const DAY = 86400000;
+const FREE_DAYS = 365;            // 무료 기간
+const IDLE_LOCK_DAYS = 120;       // 90일 미접속 알림 + 30일 → 잠금
+const CLEANUP_AFTER_DAYS = 30;    // 잠긴 뒤 이만큼 지나면 운영자 화면 「정리 대상」
+const TERMS_VER = '2026-12-19';
+const RESERVED = new Set(['apply', 'super-admin', 'api', 't', 'assets', 'tools', 'admin', 'index', 'robots', 'sitemap',
+  'fp', 'og', 'www', 'blog', 'posts', 'privacy', 'login', 'logout', 'about', 'help', 'static', 'favicon', 'my', 'sa', 'notice']);
+const ID_RE = /^[a-z][a-z0-9-]{2,29}$/;
+const SAFE = /^[^<>"'`\\&\u0000-\u001f]*$/;   // 화면·속성·구조화 데이터 어디에 들어가도 안전한 글자만
+const ROOT_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+  "font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; " +
+  "base-uri 'none'; form-action 'self'; object-src 'none'";
+const SEC = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains', 'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+
+const iso = (d = new Date()) => d.toISOString();
+const later = days => iso(new Date(Date.now() + days * DAY));
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), {
+  status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEC, ...extra } });
+const ipOf = req => req.headers.get('CF-Connecting-IP') || 'x';
+
+// ---------- 확인(신청·일괄 등록·본인 수정이 같은 규칙) ----------
+const FIELDS = {   // [필수, 최대 길이, 모양, 안내]
+  name: [1, 20, /^[가-힣a-zA-Z ]{2,20}$/, '이름(한글·영문 2~20자)'],
+  region: [1, 20, /^[가-힣a-zA-Z0-9 ·]{1,20}$/, '지역(예: 제천)'],
+  phone: [1, 13, /^01[016789]-?\d{3,4}-?\d{4}$/, '휴대폰 번호(010-0000-0000)'],
+  email: [1, 100, /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i, '메일 주소'],
+  kakao: [1, 120, /^https:\/\/(open|pf)\.kakao\.com\/[A-Za-z0-9_/]+$/, '카카오톡 주소(https://open.kakao.com/… 또는 https://pf.kakao.com/…)'],
+  tagline: [1, 60, /^.{5,60}$/, '한 줄 소개(5~60자)'],
+  intro: [0, 400, null, '소개 글(400자 안)'],
+  agency: [1, 40, /^.{2,40}$/, '소속 대리점명'],
+  agency_reg: [1, 30, /^.{3,30}$/, '대리점 등록번호'],
+  reg: [1, 30, /^.{3,30}$/, '설계사 협회 등록번호'],
+  review: [0, 60, null, '준법감시 확인필 번호'],
+  review_valid: [0, 40, null, '확인필 유효기간'],
+};
+const ALL = Object.keys(FIELDS);
+const EDITABLE = ['region', 'phone', 'kakao', 'tagline', 'intro', 'review', 'review_valid'];
+function clean(input, keys, partial = false) {
+  const out = {}, errs = [];
+  for (const k of keys) {
+    let v = String(input[k] ?? '').replace(/\s+/g, ' ').trim();
+    const [req, max, re, label] = FIELDS[k];
+    if (!v) { if (req) errs.push(label); else out[k] = ''; continue; }
+    if (!SAFE.test(v)) { errs.push(label + ' — 꺾쇠·따옴표·&·역슬래시는 못 씁니다'); continue; }
+    if (v.length > max || (re && !re.test(v))) { errs.push(label); continue; }
+    if (k === 'phone') v = v.replace(/-/g, '').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+    if (k === 'email') v = v.toLowerCase();
+    out[k] = v;
+  }
+  return { out, errs };
+}
+const okId = id => ID_RE.test(id) && !id.includes('--') && !id.endsWith('-') && !RESERVED.has(id);
+
+// ---------- 비밀번호·쿠키 ----------
+const te = new TextEncoder();
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function hmac(env, msg) {
+  const key = await crypto.subtle.importKey('raw', te.encode(env.SIGN_KEY), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
+  return b64(await crypto.subtle.sign('HMAC', key, te.encode(msg))).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' })[c]);
+}
+// ponytail: 2만 회 — 무료 Workers CPU 한도 때문. 후추(SIGN_KEY)가 같이 들어가 저장값만 털려서는 못 푼다. 유료 플랜이면 10만 회로.
+async function pbkdf2(env, pw, salt, iter) {
+  const key = await crypto.subtle.importKey('raw', te.encode(pw + '\u0000' + env.SIGN_KEY), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-512', salt, iterations: iter }, key, 512));
+}
+async function hashPw(env, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$20000$${b64(salt)}$${await pbkdf2(env, pw, salt, 20000)}`;
+}
+async function checkPw(env, pw, stored) {
+  const [, iter, salt, h] = String(stored).split('$');
+  if (!h) return false;
+  const got = await pbkdf2(env, pw, Uint8Array.from(atob(salt), c => c.charCodeAt(0)), +iter);
+  return got.length === h.length && [...got].reduce((a, c, i) => a | (c.charCodeAt(0) ^ h.charCodeAt(i)), 0) === 0;
+}
+const cookieOf = (req, name) => (req.headers.get('Cookie') || '').split(/;\s*/).find(c => c.startsWith(name + '='))?.slice(name.length + 1) || '';
+async function makeTicket(env, who, hours) {
+  const exp = Date.now() + hours * 3600000;
+  return `${who}.${exp}.${await hmac(env, `${who}.${exp}`)}`;
+}
+async function readTicket(env, v, who) {
+  const [w, exp, sig] = decodeURIComponent(v).split('.');
+  return !!sig && w === who && +exp > Date.now() && sig === await hmac(env, `${w}.${exp}`);
+}
+
+// 같은 열쇠로 max 번 틀리면 mins 분 잠금 (운영자·설계사 로그인, 신청 남발)
+async function isLocked(env, k, max = 5) {
+  const r = await env.DB.prepare('SELECT n, until FROM fails WHERE k=?').bind(k).first();
+  return !!r && r.until > iso() && r.n >= max;
+}
+async function addFail(env, k, max = 5, mins = 30) {
+  const r = await env.DB.prepare('SELECT n, until FROM fails WHERE k=?').bind(k).first();
+  const fresh = !r || r.until <= iso();
+  const n = fresh ? 1 : r.n + 1;
+  await env.DB.prepare('INSERT OR REPLACE INTO fails(k, n, until) VALUES(?,?,?)').bind(k, n, fresh || n >= max ? later(mins / 1440) : r.until).run();
+}
+const clearFail = (env, k) => env.DB.prepare('DELETE FROM fails WHERE k=?').bind(k).run();
+
+// ---------- 설계사 상태 ----------
+function state(p) {
+  const t = Date.now();
+  if (p.status === 'suspended') return 'suspended';
+  if (!p.consent_at) return 'need_consent';
+  if (Date.parse(p.expires_at) < t) return 'expired';
+  if (Date.parse(p.last_login) < t - IDLE_LOCK_DAYS * DAY) return 'idle';
+  return 'open';
+}
+function cleanupDue(p) {   // 잠긴 지 30일 넘음 → 운영자 화면 「정리 대상」
+  const t = Date.now(), s = state(p);
+  if (s === 'expired') return Date.parse(p.expires_at) < t - CLEANUP_AFTER_DAYS * DAY;
+  if (s === 'idle') return Date.parse(p.last_login) < t - (IDLE_LOCK_DAYS + CLEANUP_AFTER_DAYS) * DAY;
+  return false;
+}
+const getPlanner = (env, id) => env.DB.prepare('SELECT * FROM planners WHERE id=?').bind(id).first();
+const touch = (env, id) => env.DB.prepare('UPDATE planners SET last_login=? WHERE id=?').bind(iso(), id).run();
+
+// ---------- 틀 채우기 ----------
+function fill(text, p, site) {
+  const v = { name: p.name, region: p.region, phone: p.phone, phone_digits: p.phone.replace(/\D/g, ''), tagline: p.tagline,
+    intro: p.intro || p.tagline, kakao: p.kakao, site, reg: p.reg, agency: p.agency, agency_reg: p.agency_reg,
+    review: p.review || '소속사 준법감시 확인 진행 중', review_valid: p.review_valid || '확인 후 표기' };
+  let t = text.replace(/⟦([a-z_]+)⟧/g, (m, k) => (k in v ? esc(v[k]) : m));
+  if (p.photo) t = t.replaceAll('assets/hero.svg', 'photo.jpg');
+  return t;
+}
+const TEXT = /^(text\/|application\/(json|xml|manifest\+json|javascript))/;
+
+function headersFor(path) {   // build 가 준 _headers 표를 /<아이디>/ 뗀 경로로 맞춘다
+  const h = {};
+  for (const [pat, ops] of HEADERS) {
+    const hit = pat === '/*' || pat === path || (pat.endsWith('/*') && path.startsWith(pat.slice(0, -1)));
+    if (hit) for (const [k, val] of ops) { if (val === null) delete h[k]; else h[k] = val; }
+  }
+  return h;
+}
+
+function page(title, body, status = 200) {
+  return new Response(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>${esc(title)}</title><link rel="stylesheet" href="/fp.css"></head>
+<body class="fp-plain"><main class="fp-box">${body}</main><p class="fp-foot">홈페이지 제작 <a href="https://sotongmk.com" rel="noopener">소통마케팅센터</a></p></body></html>`,
+  { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Content-Security-Policy': ROOT_CSP, ...SEC } });
+}
+const lockPage = () => page('페이지 점검 중', '<h1>페이지를 점검하고 있습니다</h1><p>잠시 후 다시 들러 주세요.</p>');
+const notFound = () => page('없는 주소', '<h1>없는 주소입니다</h1><p>주소를 다시 확인해 주세요.</p>', 404);
+
+// ---------- 정적 파일 ----------
+const asset = (env, req, path) => env.ASSETS.fetch(new Request(new URL(path, req.url), { headers: req.headers }));
+function relocate(r, from, to) {   // Pages 의 .html 떼기·폴더 슬래시 넘김이 /t/… 를 가리키면 /<아이디>/… 로
+  const u = new URL(r.headers.get('Location') || '', 'https://x');
+  if (!u.pathname.startsWith(from)) return new Response(null, { status: 404 });
+  return new Response(null, { status: r.status, headers: { Location: to + u.pathname.slice(from.length) + u.search } });
+}
+async function rootFile(env, req, path, extra = {}) {
+  const r = await asset(env, req, path);
+  const h = new Headers(r.headers);
+  for (const [k, v] of Object.entries({ ...SEC, 'Content-Security-Policy': ROOT_CSP, ...extra })) h.set(k, v);
+  return new Response(r.body, { status: r.status, headers: h });
+}
+
+function insertPlanner(env, id, f, pw, { source = 'apply', consent = false, mkt = 0, photo = null } = {}) {
+  const t = iso();
+  return env.DB.prepare(`INSERT INTO planners(id,name,region,phone,email,kakao,tagline,intro,agency,agency_reg,reg,review,review_valid,photo,pw,
+    consent_at,consent_mkt,terms_ver,status,source,created_at,expires_at,last_login) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .bind(id, f.name, f.region, f.phone, f.email, f.kakao, f.tagline, f.intro, f.agency, f.agency_reg, f.reg, f.review, f.review_valid,
+      photo, pw, consent ? t : null, mkt, consent ? TERMS_VER : null, 'active', source, t, later(FREE_DAYS), t).run();
+}
+
+// ---------- 운영자 ----------
+async function saApi(env, req, sub) {
+  const ip = ipOf(req);
+  if (sub === 'login' && req.method === 'POST') {
+    if (await isLocked(env, 'sa:' + ip)) return json({ error: '5번 틀려 30분 동안 잠겼습니다.' }, 429);
+    const { password } = await req.json().catch(() => ({}));
+    if (!env.SA_PASSWORD || password !== env.SA_PASSWORD) { await addFail(env, 'sa:' + ip); return json({ error: '비밀번호가 다릅니다.' }, 401); }
+    await clearFail(env, 'sa:' + ip);
+    return json({ ok: true }, 200, { 'Set-Cookie': `sa=${await makeTicket(env, 'sa', 12)}; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Strict` });
+  }
+  if (sub === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': 'sa=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict' });
+  if (!await readTicket(env, cookieOf(req, 'sa'), 'sa')) return json({ error: '로그인이 필요합니다.', login: true }, 401);
+
+  if (sub === 'list') {
+    const ps = (await env.DB.prepare(`SELECT id,name,region,phone,email,kakao,tagline,agency,agency_reg,reg,review,consent_at,consent_mkt,
+      verified_at,status,source,created_at,expires_at,last_login, photo IS NOT NULL AS has_photo FROM planners ORDER BY created_at DESC`).all()).results;
+    for (const p of ps) { p.state = state(p); p.cleanup = cleanupDue(p); }
+    const ns = (await env.DB.prepare(`SELECT n.*, (SELECT COUNT(*) FROM notice_reads r WHERE r.notice_id=n.id) AS reads
+      FROM notices n ORDER BY n.id DESC LIMIT 50`).all()).results;
+    return json({ planners: ps, notices: ns });
+  }
+  if (req.method !== 'POST') return json({ error: '없는 창구' }, 404);
+  const body = await req.json().catch(() => ({}));
+  if (sub === 'act') {
+    const p = await getPlanner(env, String(body.id || ''));
+    if (!p) return json({ error: '없는 아이디' }, 404);
+    const q = {
+      verify: ['UPDATE planners SET verified_at=? WHERE id=?', iso()],
+      unverify: ['UPDATE planners SET verified_at=NULL WHERE id=?'],
+      suspend: ["UPDATE planners SET status='suspended' WHERE id=?"],
+      restore: ["UPDATE planners SET status='active', last_login=? WHERE id=?", iso()],
+      extend: ['UPDATE planners SET expires_at=? WHERE id=?', iso(new Date(Math.max(Date.parse(p.expires_at), Date.now()) + 365 * DAY))],
+      delete: ['DELETE FROM planners WHERE id=?'],
+    }[body.act];
+    if (!q) return json({ error: '모르는 동작' }, 400);
+    await env.DB.prepare(q[0]).bind(...q.slice(1), p.id).run();
+    if (body.act === 'delete') await env.DB.prepare('DELETE FROM notice_reads WHERE planner_id=?').bind(p.id).run();
+    return json({ ok: true });
+  }
+  if (sub === 'import') {   // 엑셀 붙여넣기 — 동의는 본인이 첫 로그인 때 직접 한다(지점이 대신 못 함)
+    const rows = Array.isArray(body.rows) ? body.rows.slice(0, 300) : [];
+    const res = [], seen = new Set();
+    for (const row of rows) {
+      const id = String(row.id || '').trim().toLowerCase();
+      const { out, errs } = clean(row, ALL);
+      if (!okId(id)) errs.unshift('영문 아이디(소문자·숫자·하이픈 3~30자)');
+      else if (seen.has(id) || await getPlanner(env, id)) errs.unshift('이미 있는 아이디');
+      seen.add(id);
+      if (errs.length) { res.push({ id, ok: false, errs }); continue; }
+      if (body.dry) { res.push({ id, ok: true }); continue; }
+      const temp = [...crypto.getRandomValues(new Uint8Array(8))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+      await insertPlanner(env, id, out, await hashPw(env, temp), { source: 'import' });
+      res.push({ id, ok: true, temp });
+    }
+    return json({ results: res });
+  }
+  if (sub === 'notice') {
+    const text = String(body.body || '').trim(), kind = String(body.kind || '소식').trim();
+    const link = String(body.link || '').trim(), label = String(body.link_label || '').trim();
+    const target = String(body.target || '*').replace(/\s/g, '') || '*', days = Math.min(60, Math.max(1, +body.days || 7));
+    if (!text || text.length > 300 || !SAFE.test(text.replace(/\n/g, ' '))) return json({ error: '내용은 300자 안, 꺾쇠·따옴표·& 없이' }, 400);
+    if (link && !/^(https:\/\/[^\s"'<>]+|[a-z0-9/_-]+\/?)$/.test(link)) return json({ error: '단추 주소는 https://… 또는 도구 안 경로(예: hidden/)' }, 400);
+    if (!SAFE.test(label) || label.length > 20 || !SAFE.test(kind) || kind.length > 10) return json({ error: '단추 글자·종류를 확인하세요' }, 400);
+    if (target !== '*' && !target.split(',').every(t => okId(t) || /^지역:[^,]{1,20}$/.test(t))) return json({ error: '받는 사람은 * 또는 아이디(쉼표로) 또는 지역:제천' }, 400);
+    await env.DB.prepare('INSERT INTO notices(kind, body, link, link_label, target, starts_at, ends_at, created_at) VALUES(?,?,?,?,?,?,?,?)')
+      .bind(kind, text, link, label, target, iso(), later(days), iso()).run();
+    return json({ ok: true });
+  }
+  if (sub === 'notice-del') {
+    await env.DB.prepare('DELETE FROM notices WHERE id=?').bind(+body.id).run();
+    await env.DB.prepare('DELETE FROM notice_reads WHERE notice_id=?').bind(+body.id).run();
+    return json({ ok: true });
+  }
+  return json({ error: '없는 창구' }, 404);
+}
+
+// ---------- 신청 ----------
+async function apply(env, req) {
+  const key = 'apply:' + ipOf(req);
+  if (await isLocked(env, key, 5)) return json({ error: '신청이 너무 잦습니다. 한 시간 뒤 다시 해 주세요.' }, 429);
+  const b = await req.json().catch(() => ({}));
+  if (b.website) return json({ ok: true, id: '' });   // 사람 눈에 안 보이는 칸 — 채웠으면 기계
+  const id = String(b.id || '').trim().toLowerCase();
+  const { out, errs } = clean(b, ALL);
+  if (!okId(id)) errs.unshift('영문 아이디(소문자·숫자·하이픈 3~30자, 예: choisujin)');
+  const pw = String(b.password || '');
+  if (pw.length < 8 || pw.length > 64) errs.push('비밀번호(8자 이상)');
+  if (!b.c1 || !b.c2) errs.push('필수 동의 두 가지');
+  let photo = null;
+  if (b.photo) {
+    if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.photo) || b.photo.length > 400000) errs.push('사진(jpg 300KB 안)');
+    else photo = b.photo.split(',')[1];
+  }
+  if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
+  if (await getPlanner(env, id)) return json({ error: `이미 쓰는 아이디입니다. 지역이나 별명을 붙여 보세요(예: ${id}-jecheon).` }, 409);
+  await addFail(env, key, 5, 60);   // 한 곳에서 한 시간 5건까지
+  await insertPlanner(env, id, out, await hashPw(env, pw), { consent: true, mkt: b.c3 ? 1 : 0, photo });
+  return json({ ok: true, id });
+}
+
+// ---------- 설계사 본인 (/<아이디>/api/…) ----------
+async function mine(env, req, p, sub) {
+  const ck = 'fp_' + p.id.replace(/-/g, '_');
+  const cookie = v => `${ck}=${v}; Path=/${p.id}/; Max-Age=${v ? 2592000 : 0}; HttpOnly; Secure; SameSite=Lax`;
+  if (sub === 'login' && req.method === 'POST') {
+    if (await isLocked(env, 'pl:' + p.id) || await isLocked(env, 'plip:' + ipOf(req), 20)) return json({ error: '여러 번 틀려 30분 동안 잠겼습니다.' }, 429);
+    const { password } = await req.json().catch(() => ({}));
+    if (!await checkPw(env, String(password || ''), p.pw)) {
+      await addFail(env, 'pl:' + p.id); await addFail(env, 'plip:' + ipOf(req), 20);
+      return json({ error: '비밀번호가 다릅니다.' }, 401);
+    }
+    await clearFail(env, 'pl:' + p.id);
+    await touch(env, p.id);
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30)) });
+  }
+  if (sub === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': cookie('') });
+  if (!await readTicket(env, cookieOf(req, ck), p.id)) return json({ error: '로그인이 필요합니다.', login: true }, 401);
+
+  if (sub === 'me' && req.method === 'GET') {
+    await touch(env, p.id);   // 들어와 있으면 「쓰는 사람」 — 미접속 잠금이 풀린다
+    const { pw, photo, ...pub } = p;
+    return json({ ...pub, has_photo: !!photo, state: state({ ...p, last_login: iso() }), terms_ver: TERMS_VER });
+  }
+  if (sub === 'notice' && req.method === 'GET') {
+    const n = await env.DB.prepare(`SELECT id, kind, body, link, link_label, created_at FROM notices
+      WHERE starts_at<=? AND ends_at>? AND (target='*' OR (','||target||',') LIKE ? OR (','||target||',') LIKE ?) ORDER BY id DESC LIMIT 1`)
+      .bind(iso(), iso(), `%,${p.id},%`, `%,지역:${p.region},%`).first();
+    return json({ notice: n || null });
+  }
+  if (req.method !== 'POST') return json({ error: '없는 창구' }, 404);
+  const b = await req.json().catch(() => ({}));
+  if (sub === 'me') {
+    const { out, errs } = clean(b, EDITABLE.filter(k => k in b), true);
+    if (b.new_password && String(b.new_password).length < 8) errs.push('새 비밀번호(8자 이상)');
+    if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
+    const keys = Object.keys(out);
+    if (keys.length) await env.DB.prepare(`UPDATE planners SET ${keys.map(k => k + '=?').join(',')} WHERE id=?`).bind(...keys.map(k => out[k]), p.id).run();
+    if (b.new_password) await env.DB.prepare('UPDATE planners SET pw=? WHERE id=?').bind(await hashPw(env, String(b.new_password)), p.id).run();
+    return json({ ok: true });
+  }
+  if (sub === 'consent') {
+    if (!b.c1 || !b.c2) return json({ error: '필수 동의 두 가지' }, 400);
+    await env.DB.prepare('UPDATE planners SET consent_at=?, consent_mkt=?, terms_ver=? WHERE id=?').bind(iso(), b.c3 ? 1 : 0, TERMS_VER, p.id).run();
+    return json({ ok: true });
+  }
+  if (sub === 'notice-read') {
+    await env.DB.prepare('INSERT OR IGNORE INTO notice_reads(notice_id, planner_id, at) VALUES(?,?,?)').bind(+b.id, p.id, iso()).run();
+    return json({ ok: true });
+  }
+  return json({ error: '없는 창구' }, 404);
+}
+
+// ---------- 설계사 페이지 (/<아이디>/…) ----------
+async function planner(env, req, url, id, rest) {
+  const p = await getPlanner(env, id);
+  if (!p) return notFound();
+  const site = `${url.origin}/${id}`;
+  const s = state(p);
+
+  if (rest.startsWith('api/')) return mine(env, req, p, rest.slice(4));
+  if (rest === 'admin' || rest === 'admin/') return rootFile(env, req, '/my', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+  if (rest === 'photo.jpg') {
+    if (!p.photo) return new Response('없음', { status: 404 });
+    return new Response(Uint8Array.from(atob(p.photo), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', ...SEC } });
+  }
+  const isTools = rest === 'tools' || rest.startsWith('tools/');
+  if (isTools) {
+    if (!await readTicket(env, cookieOf(req, 'fp_' + id.replace(/-/g, '_')), id)) return Response.redirect(`${site}/admin?next=tools`, 302);
+    if (s === 'need_consent' || s === 'suspended' || s === 'expired') return Response.redirect(`${site}/admin`, 302);
+    if (rest.startsWith('tools/api/')) return json({ error: '이 기능(AI)은 무료판에서 준비 중입니다.' }, 501);
+  } else if (s !== 'open') return lockPage();
+
+  const r = await asset(env, req, '/t/' + rest);
+  if (r.status >= 300 && r.status < 400) return relocate(r, '/t/', `/${id}/`);
+  if (r.status === 404) return notFound();
+  const h = new Headers(r.headers);
+  for (const [k, v] of Object.entries({ ...SEC, ...headersFor('/' + rest) })) h.set(k, v);
+  const noindex = isTools || !p.verified_at || url.hostname.endsWith('.pages.dev');
+  if (noindex) h.set('X-Robots-Tag', 'noindex, nofollow');
+  if (isTools) h.set('Cache-Control', 'no-store');
+  const type = h.get('Content-Type') || '';
+  if (r.status !== 200 || !TEXT.test(type)) return new Response(r.body, { status: r.status, headers: h });
+  let t = await r.text();
+  if (rest.endsWith('tools/common/store.js')) t = t.replaceAll('"boheom-tools"', `"boheom-tools-${id}"`);   // 같은 기기 두 설계사 자료 섞임 막기
+  else t = fill(t, p, site);
+  t = t.replace(/(["'`(])\/(assets|tools|posts)\//g, `$1/${id}/$2/`);   // 도구 쪽 파일의 "/assets/…" 같은 맨앞 주소를 /<아이디>/ 아래로 (인라인 스크립트엔 없음 — CSP 지문 그대로)
+  if (type.startsWith('text/html')) {
+    if (noindex) t = t.replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>');
+    if (rest === 'tools/' || rest === 'tools/index.html') t = t.replace('</body>', '<script src="/fp-notice.js" defer></script></body>');
+  }
+  h.delete('Content-Length'); h.delete('ETag');
+  return new Response(t, { status: 200, headers: h });
+}
+
+// ---------- 검색 ----------
+async function sitemap(env, url) {
+  const ps = (await env.DB.prepare('SELECT id, consent_at, status, expires_at, last_login FROM planners WHERE verified_at IS NOT NULL').all()).results;
+  const locs = ps.filter(p => state(p) === 'open').flatMap(p => [`${url.origin}/${p.id}/`, `${url.origin}/${p.id}/blog`]);
+  return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    locs.map(l => `  <url><loc>${l}</loc></url>\n`).join('') + '</urlset>\n', { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'max-age=600' } });
+}
+function robots(url) {
+  const body = url.hostname.endsWith('.pages.dev')
+    ? 'User-agent: kakaotalk-scrap\nAllow: /\n\nUser-agent: *\nDisallow: /\n'
+    : `User-agent: *\nAllow: /\nDisallow: /*/tools/\nDisallow: /*/admin\nDisallow: /super-admin\nDisallow: /api/\nSitemap: ${url.origin}/sitemap.xml\n`;
+  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    try {
+      if (path === '/robots.txt') return robots(url);
+      if (path === '/sitemap.xml') return await sitemap(env, url);
+      if (path === '/api/apply' && req.method === 'POST') return await apply(env, req);
+      if (path === '/api/check-id') {
+        const id = (url.searchParams.get('id') || '').toLowerCase();
+        if (!okId(id)) return json({ ok: false, why: '영문 소문자·숫자·하이픈 3~30자, 영문으로 시작' });
+        return json({ ok: !await getPlanner(env, id), why: '이미 쓰는 아이디입니다' });
+      }
+      if (path.startsWith('/api/sa/')) return await saApi(env, req, path.slice(8));
+      if (path === '/super-admin' || path === '/super-admin/') return await rootFile(env, req, '/super-admin', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+      if (path === '/t' || path.startsWith('/t/') || /^\/(my|super-admin)(\.html)?$/.test(path)) return notFound();
+      const m = path.match(/^\/([a-z][a-z0-9-]{2,29})(\/.*)?$/);
+      if (m && okId(m[1])) {
+        if (!m[2]) return Response.redirect(`${url.origin}/${m[1]}/${url.search}`, 301);   // 틀 안 링크가 상대 경로라 끝 / 가 필요
+        return await planner(env, req, url, m[1], m[2].slice(1));
+      }
+      return await rootFile(env, req, path);
+    } catch (e) {
+      console.log('fp error', e && e.stack);
+      return page('잠시 문제', '<h1>잠시 문제가 생겼습니다</h1><p>조금 뒤 다시 열어 주세요.</p>', 500);
+    }
+  },
+};

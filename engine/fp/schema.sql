@@ -1,0 +1,22 @@
+-- 설계사 홈페이지 한 곳(sotongfp) 명단. deploy_fp.py 가 매번 돌린다(있으면 그대로).
+CREATE TABLE IF NOT EXISTS planners (
+  id TEXT PRIMARY KEY,                 -- 주소 /<id>/ (영문 소문자·숫자·하이픈)
+  name TEXT NOT NULL, region TEXT NOT NULL, phone TEXT NOT NULL, email TEXT NOT NULL, kakao TEXT NOT NULL,
+  tagline TEXT NOT NULL, intro TEXT NOT NULL DEFAULT '',
+  agency TEXT NOT NULL, agency_reg TEXT NOT NULL, reg TEXT NOT NULL,   -- 법정 표기(소속 대리점·등록번호)
+  review TEXT NOT NULL DEFAULT '', review_valid TEXT NOT NULL DEFAULT '',   -- 준법감시 확인필(나중에 본인이 넣음)
+  photo TEXT,                          -- jpg base64 (300KB 안)
+  pw TEXT NOT NULL,                    -- pbkdf2$회수$소금$해시
+  consent_at TEXT, consent_mkt INTEGER NOT NULL DEFAULT 0, terms_ver TEXT,   -- 동의 ①② 시각 · ③ 마케팅(선택)
+  verified_at TEXT,                    -- 운영자가 등록번호 확인 → 검색 공개
+  status TEXT NOT NULL DEFAULT 'active',   -- active / suspended
+  source TEXT NOT NULL DEFAULT 'apply',    -- apply(본인 신청) / import(엑셀 일괄)
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL, last_login TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, body TEXT NOT NULL, link TEXT, link_label TEXT,
+  target TEXT NOT NULL DEFAULT '*',    -- * / 아이디,아이디 / 지역:제천
+  starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notice_reads (notice_id INTEGER, planner_id TEXT, at TEXT, PRIMARY KEY (notice_id, planner_id));
+CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until TEXT NOT NULL);
