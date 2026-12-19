@@ -296,7 +296,7 @@ async function mine(env, req, p, sub) {
       await pwFail();
       return json({ error: '비밀번호가 다릅니다.' }, 401);
     }
-    await clearFail(env, kp); await clearFail(env, ka);
+    await clearFail(env, kp);   // 아이디 전체 겹(ka)은 비우지 않는다 — 본인 로그인이 공격자 몫을 되돌려 주지 않게, 1시간 지나면 저절로
     await touch(env, p.id);
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, p.pw)) });
   }
@@ -321,8 +321,10 @@ async function mine(env, req, p, sub) {
     const { out, errs } = clean(b, EDITABLE.filter(k => k in b), true);
     if (b.new_password && String(b.new_password).length < 8) errs.push('새 비밀번호(8자 이상)');
     if (b.new_password) {   // 열린 기기를 주운 사람이 비밀번호를 못 바꾸게 — 로그인과 같은 잠금
-      if (await pwLocked(false)) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);   // 로그인된 본인은 아이디 전체 겹에 안 걸림
-      if (!await checkPw(env, String(b.password || ''), p.pw)) { await pwFail(); errs.push('지금 비밀번호'); }
+      // 로그인 쪽 아이디 전체 겹(ka) 대신 이 길 전용 아이디 전체 겹(kc, 10번/1시간) — 남이 로그인 잠금을 채워도 로그인된 본인은 바꿀 수 있게
+      const kc = 'plc:' + p.id;
+      if (await pwLocked(false) || await isLocked(env, kc, 10)) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
+      if (!await checkPw(env, String(b.password || ''), p.pw)) { await pwFail(); await addFail(env, kc, 10, 60); errs.push('지금 비밀번호'); }
     }
     if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
     const keys = Object.keys(out);
