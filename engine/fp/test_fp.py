@@ -172,6 +172,10 @@ check("첫 로그인 → 동의 대기", json.loads(t).get("state") == "need_con
 s, t, *_ = req(f"/{C}/api/consent", {"c1": True, "c2": True, "c3": False}, cookie=CC)
 s, t, *_ = req(f"/{C}/")
 check("본인 동의 뒤 열림", s == 200 and "박지점" in t, t[:100])
+for _ in range(5):
+    req(f"/{C}/api/me", {"new_password": "guess-pass-1", "password": "wrong-guess"}, cookie=CC)
+s, *_ = req(f"/{C}/api/me", {"new_password": "guess-pass-1", "password": temp}, cookie=CC)
+check("지금 비밀번호 5번 틀리면 잠김(맞혀도)", s == 429, s)
 
 # 소식
 s, t, *_ = req("/api/sa/notice", {"kind": "영업 팁", "body": "연말 청구 문의가 많습니다.", "link": "hidden/", "link_label": "숨은 보험금", "target": "지역:제천", "days": 3}, cookie=SA)
