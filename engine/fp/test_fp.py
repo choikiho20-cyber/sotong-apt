@@ -59,7 +59,7 @@ def person(i, **kw):
 
 print(f"시험 서버 {BASE}  아이디 {A} {B} {C}")
 s, t, h, _ = req("/")
-check("첫 화면 열림", s == 200 and "1년 무료" in t, s)
+check("첫 화면 열림", s == 200 and "검색되는 설계사" in t, s)
 check("첫 화면 보안 머리글", "default-src 'self'" in (h.get("Content-Security-Policy") or ""))
 s, t, *_ = req(f"/api/check-id?id={A}")
 check("빈 아이디 확인", json.loads(t)["ok"] is True, t)
