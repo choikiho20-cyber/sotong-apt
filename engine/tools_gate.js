@@ -153,6 +153,8 @@ export default {
     const ip = request.headers.get('CF-Connecting-IP') || 'local';
     if (url.pathname.startsWith('/admin/')) return admin(request, env, url, ip);   // 관리 화면 들어가기(위 admin 주석) — /admin 화면 자체는 정적 파일
     if (!url.pathname.startsWith('/tools')) return env.ASSETS.fetch(request);
+    // 문 없는 견본(12/19 대표님 "비밀번호 없이"): Pages 비밀값 TOOLS_OPEN=1 인 세대만. config 에 두지 않는다 — config 는 고객이 관리 화면에서 고칠 수 있어 구독 없이 열린다
+    if (String(env.TOOLS_OPEN || '').trim() === '1') return env.ASSETS.fetch(request);
     if (env.TOOLS_TRIAL_SECRET) {                       // 무료 체험 세대(위 trialGate 주석). 정식·견본 세대엔 이 비밀값이 없다.
       const tok = await sha('corp-trial-v1:' + env.TOOLS_TRIAL_SECRET + ':' + url.host);
       if (url.pathname === '/tools/enter') {
