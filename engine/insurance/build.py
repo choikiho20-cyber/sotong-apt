@@ -328,7 +328,7 @@ _TOOL_SEC = {
               '<rect x="3" y="5" width="18" height="13" rx="2"/><path class="i-play" d="M10 9v5l4.5-2.5z"/><path d="M8 21h8"/>'),
     "실손 계산": ("blue", "영수증을 넣으면 세대별 예상 보험금과 계산 근거가 나옵니다",
               '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><g class="i-bar b1"><path d="M8.5 12h1M8.5 15.5h1"/></g><g class="i-bar b2"><path d="M11.5 12h1M11.5 15.5h1"/></g><path class="i-pulse-plus" d="M15.5 11v5M13 13.5h5"/>'),
-    "상품 비교": ("indigo", "가입설계서를 나란히 놓고 상황별 받는 돈을 비교합니다",
+    "상품 비교": ("indigo", "가입설계서 1개는 한 장 요약, 여러 개는 나란히 비교, 카톡 글까지",
               '<rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/><g class="i-bar b1"><path d="M5.5 12h3"/></g><g class="i-bar b2"><path d="M15.5 10h3M15.5 13h3"/></g>'),
     "질병·치료비 상담": ("pink", "병명을 검색하면 치료 흐름·비용 예시·산정특례가 한 장에",
                   '<path d="M12 3a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V7a4 4 0 0 1 4-4z"/><path d="M12 13v8M8 17h8"/><path class="i-pulse-plus" d="M4 9h3M17 9h3"/>'),
@@ -965,7 +965,7 @@ def main():
     dz = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((DIST / "tools" / "disease" / "data").glob("*.json")) if not p.name.startswith("_")] if (DIST / "tools" / "disease" / "data").exists() else []
     (DIST / "tools" / "disease" / "data").mkdir(parents=True, exist_ok=True)
     (DIST / "tools" / "disease" / "data" / "index.json").write_text(json.dumps([{"id": d["id"], "name": d["name"], "group": d.get("group", ""), "kcd": d.get("kcd", []), "aliases": d.get("aliases", [])} for d in dz], ensure_ascii=False), encoding="utf-8")
-    tools_links += ("<h2>상품 비교</h2><div class='tool-links'><a href='compare/'>상품 비교 제안서 — 가입설계서 2~3개를 넣으면 담보 비교·상황별 받는 돈·확인 문구까지 고객용 PDF</a></div>")
+    tools_links += ("<h2>상품 비교</h2><div class='tool-links'><a href='compare/'>상품 비교 제안서 — 가입설계서 1개는 한 장 요약, 2~3개는 담보 비교·상황별 받는 돈, 지금 계약(증권)을 넣으면 바꿀 때 달라지는 것까지. 카톡으로 보낼 글도 만듭니다</a></div>")
     tools_links += (f"<h2>질병·치료비 상담</h2><div class='tool-links'><a href='disease/'>질병·치료비 상담 — 병명 검색 한 번에 치료 흐름·비용 예시·산정특례·관련 보장 ({len(dz)}개 질병 + 제도)</a></div>")
     tools_links += ("<h2>실손 계산</h2><div class='tool-links'><a href='silson/'>실손 보험금 계산기 — 영수증 금액·사진으로 세대별 예상 보험금과 계산 근거</a></div>")
     tools_links += (f"<h2>보험금 청구</h2><div class='tool-links'><a href='claim/'>청구서 한 번에 작성 — 보험사·공제 {len(maps)}곳 양식 자동 채움·서명·카톡 보내기</a></div>")
@@ -1044,6 +1044,9 @@ def main():
     purposes = [
         ("가입 상담 (청약 전)", "알릴의무 정리 → 상품 비교 → 보장 정리표", "고객이 심평원에서 받은 PDF 3개 · 가입설계서 2~3개 · 기존 증권",
          [("disclosure/", "알릴의무 정리"), ("compare/", "상품 비교 제안서"), ("coverage/", "보장 정리표")]),
+        # 12/23 가입설계서 1개 한 장 요약·지금 계약과 비교는 「상품 비교」 안에 있어 메뉴판에 이름이 없다 → 여기서 찾게
+        ("제안서 설명 · 계약 변경 상담", "가입설계서를 한 장으로 요약 → (바꾸는 상담이면) 지금 계약과 비교 → 카톡으로 보낼 글 복사", "가입설계서 PDF · 계약을 바꾸는 상담이면 지금 계약 증권 PDF",
+         [("compare/", "제안서 한 장 요약"), ("compare/?switch", "지금 계약과 새 제안 비교")]),
         ("보험금 청구", "청구서 한 번에 → 실손 계산기 → 고객·청구 관리(진행함)", "진료비 영수증·세부내역서 · 진단서 · 고객 신분증·통장 사본",
          [("claim/", "청구서 한 번에 작성"), ("silson/", "실손 보험금 계산기"), (f"crm/{demo_q}", "고객·청구 관리")]),
         ("기존 고객 보장 점검", "보장 정리표 → 숨은 보험금 점검 → 질병·치료비 상담", "증권 PDF · 최근 갱신 안내문 · 고객이 걱정하는 병명",
