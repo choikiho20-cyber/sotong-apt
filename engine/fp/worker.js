@@ -357,7 +357,8 @@ async function planner(env, req, url, id, rest) {
   if (rest === 'admin' || rest === 'admin/') return rootFile(env, req, '/my', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
   if (rest === 'photo.jpg') {
     if (!p.photo || s !== 'open') return new Response('없음', { status: 404 });   // 닫힌 홈페이지는 사진도 안 내준다
-    return new Response(Uint8Array.from(atob(p.photo), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', ...SEC } });
+    // private: 자기 도메인(sotongfp.com)에선 Cloudflare 앞단이 public 사진을 보관해, 정지·삭제 뒤에도 5분간 내줬다(12/23 실주소 자체검사)
+    return new Response(Uint8Array.from(atob(p.photo), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300', ...SEC } });
   }
   const isTools = rest === 'tools' || rest.startsWith('tools/');
   if (isTools) {

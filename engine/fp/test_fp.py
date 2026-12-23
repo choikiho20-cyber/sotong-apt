@@ -3,7 +3,9 @@
   1) cd engine/fp && npx wrangler pages dev --port 8796 --binding SA_PASSWORD=local-test-1234 --binding SIGN_KEY=local-sign-key-only-for-dev
   2) python -X utf8 engine/fp/test_fp.py [http://127.0.0.1:8796]
 로컬 D1 에서만 돈다(실서버 명단을 건드리지 않음). 매번 시험용 아이디를 새로 지어 겹치지 않게 한다.
-한 시간 안에 두 번 넘게 돌리면 「신청 5건/시간」 잠금에 걸린다 → npx wrangler d1 execute sotongfp --local --command "DELETE FROM fails" """
+한 시간 안에 두 번 넘게 돌리면 「신청 5건/시간」 잠금에 걸린다 → npx wrangler d1 execute sotongfp --local --command "DELETE FROM fails"
+실서버도 같다: 30분 안에 세 번 돌리면 일부러 틀린 비밀번호가 20번(plip 겹)이 돼 뒤쪽 로그인이 429 → 엉뚱한 항목이 401 로 실패한다(12/23).
+명단에 실제 설계사가 없을 때만 --remote 로 fails 를 비우고, 있으면 30분 기다릴 것. """
 import json
 import pathlib
 import random
