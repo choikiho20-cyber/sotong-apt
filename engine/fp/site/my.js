@@ -32,6 +32,29 @@ async function load() {
   $('tools').classList.toggle('fp-hide', me.state !== 'open');
   for (const k of EDIT) $(k).value = me[k] || '';
   if (new URLSearchParams(location.search).get('next') === 'tools' && me.state === 'open') location.href = `/${ID}/tools/`;
+  loadPosts();
+}
+
+// 내 글 — 글해줌이 올린 글 목록. 제목은 textContent 로만 넣는다.
+async function loadPosts() {
+  const r = await api('posts');
+  const list = (r.ok && r.posts) || [];
+  $('postsec').classList.toggle('fp-hide', !list.length);
+  const tb = $('posts'); tb.innerHTML = '';
+  const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
+  for (const p of list) {
+    const tr = document.createElement('tr'), act = document.createElement('td'), title = document.createElement('td');
+    const a = document.createElement(p.status === 'published' ? 'a' : 'span'); a.textContent = p.title;
+    if (p.status === 'published') { a.href = `/${ID}/posts/${p.slug}`; a.target = '_blank'; a.rel = 'noopener'; }
+    title.append(a);
+    const btn = (label, what, ask) => { const b = document.createElement('button'); b.className = 'fp-btn s l'; b.textContent = label;
+      b.onclick = async () => { if (ask && !confirm(ask)) return; const x = await api('post-act', { slug: p.slug, act: what }); msg(x.ok ? '처리했습니다.' : x.error, x.ok); loadPosts(); }; act.append(b); };
+    if (p.status === 'published') btn('내리기', 'hide');
+    if (p.status === 'hidden') btn('다시 올리기', 'show');
+    btn('지우기', 'delete', `「${p.title}」 글을 지웁니다. 되돌릴 수 없습니다.`);
+    tr.append(cell(p.day), title, cell({ published: '올라감', hidden: '내림', held: '보류 — ' + p.hold_reason }[p.status] || p.status, p.status === 'held' ? 'fp-bad' : ''), act);
+    tb.append(tr);
+  }
 }
 
 $('lf').addEventListener('submit', async e => {

@@ -20,3 +20,11 @@ CREATE TABLE IF NOT EXISTS notices (
 );
 CREATE TABLE IF NOT EXISTS notice_reads (notice_id INTEGER, planner_id TEXT, at TEXT, PRIMARY KEY (notice_id, planner_id));
 CREATE TABLE IF NOT EXISTS fails (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until TEXT NOT NULL);
+-- 글해줌이 보낸 글(12/25). slug = 한국 날짜-그날 순번(2026-12-25-1), 주소 /<아이디>/posts/<slug>. body 는 마크다운(태그 없음).
+CREATE TABLE IF NOT EXISTS posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, planner_id TEXT NOT NULL, slug TEXT NOT NULL,
+  title TEXT NOT NULL, summary TEXT NOT NULL DEFAULT '', keywords TEXT NOT NULL DEFAULT '', body TEXT NOT NULL, day TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'published',   -- published / held(심의 자동점검에 걸림) / hidden(본인이 내림)
+  hold_reason TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
+  UNIQUE (planner_id, slug)
+);

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """sotongfp 자체검사 — 로컬 시험 서버(wrangler pages dev)에 가짜 설계사로 처음부터 끝까지.
-  1) cd engine/fp && npx wrangler pages dev --port 8796 --binding SA_PASSWORD=local-test-1234 --binding SIGN_KEY=local-sign-key-only-for-dev
+  1) cd engine/fp && npx wrangler pages dev --port 8796 --binding SA_PASSWORD=local-test-1234 --binding SIGN_KEY=local-sign-key-only-for-dev --binding POSTS_KEY=local-posts-key-1234
   2) python -X utf8 engine/fp/test_fp.py [http://127.0.0.1:8796]
 로컬 D1 에서만 돈다(실서버 명단을 건드리지 않음). 매번 시험용 아이디를 새로 지어 겹치지 않게 한다.
 한 시간 안에 두 번 넘게 돌리면 「신청 5건/시간」 잠금에 걸린다 → npx wrangler d1 execute sotongfp --local --command "DELETE FROM fails"
@@ -17,6 +17,8 @@ import urllib.request
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8796").rstrip("/")
 SA_PW = "local-test-1234" if "127.0.0.1" in BASE or "localhost" in BASE else \
     (pathlib.Path.home() / ".sotong" / "sotongfp_admin.txt").read_text().strip()   # 실서버 — 화면에 안 찍는다
+LOCAL = "127.0.0.1" in BASE or "localhost" in BASE
+POSTS_KEY = "local-posts-key-1234" if LOCAL else (pathlib.Path.home() / ".sotong" / "sotongfp_posts.txt").read_text().strip()
 tag = "".join(random.choices(string.ascii_lowercase, k=4))
 A, B, C = f"ta{tag}", f"tb{tag}", f"tc{tag}"
 fails = []
@@ -30,10 +32,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 OPEN = urllib.request.build_opener(NoRedirect)
 
 
-def req(path, body=None, cookie="", method=None):
+def req(path, body=None, cookie="", method=None, auth=""):
     data = json.dumps(body).encode() if body is not None else None
     r = urllib.request.Request(BASE + path, data=data, method=method or ("POST" if data else "GET"),
-                               headers={"Content-Type": "application/json", "Cookie": cookie,
+                               headers={"Content-Type": "application/json", "Cookie": cookie, "Authorization": auth,
                                         "User-Agent": "Mozilla/5.0 (sotongfp test)"})   # 기본 Python-urllib 은 Cloudflare 가 403
     try:
         res = OPEN.open(r)
@@ -228,6 +230,67 @@ check("서울 설계사 C 에게는 안 감", not nc or nc["id"] != n["id"], t)
 s, t, *_ = req(f"/{A}/api/notice-read", {"id": n["id"]}, cookie=CA)
 s, t, *_ = req("/api/sa/list", cookie=SA)
 check("읽음 1", any(x["id"] == n["id"] and x["reads"] == 1 for x in json.loads(t)["notices"]), t[-200:])
+
+# 글해줌 글 받기 (토큰·저장소 없이 열쇠 하나로)
+BODY = "## 청구 서류는 무엇이 필요한가요\n\n" + "보험금 청구에 필요한 서류를 차례대로 정리했습니다. 진단서와 영수증을 먼저 챙기시면 됩니다. " * 4 + \
+    "\n\n- 진단서\n- 진료비 영수증\n\n자세한 것은 [여기](https://example.com/a)와 [나쁜 링크](javascript:alert(1))를 보세요.\n\n<script>alert(1)</script> $1 $& 표시\n\n#보험 #청구"
+POST = {"id": A, "title": '청구 서류 "한 번에" 챙기는 법 $1', "content": BODY, "summary": "", "keywords": ["보험금 청구", "서류"]}
+KEY = "Bearer " + POSTS_KEY
+s, t, *_ = req("/api/posts", POST)
+check("열쇠 없이 글 못 넣음", s == 401, s)
+s, t, *_ = req("/api/posts", POST, auth="Bearer wrong-key-" + "x" * (len(POSTS_KEY) - 10))
+check("틀린 열쇠로 글 못 넣음", s == 401, s)
+s, t, *_ = req("/api/posts", {**POST, "id": "nobody-here"}, auth=KEY)
+check("없는 아이디로는 404", s == 404, s)
+s, t, *_ = req("/api/posts", {**POST, "content": "짧은 글"}, auth=KEY)
+check("100자 안 되는 글 거절", s == 400, s)
+s, t, *_ = req("/api/posts", POST, auth=KEY)
+P1 = json.loads(t)
+check("글 받기", s == 200 and P1.get("ok") and P1.get("slug", "").endswith("-1"), t)
+s, t, *_ = req("/api/posts", POST, auth=KEY)
+check("같은 제목 다시 보내면 새로 안 넣음", s == 200 and json.loads(t).get("dup") and json.loads(t)["slug"] == P1["slug"], t)
+s, t, *_ = req("/api/posts", {**POST, "title": "실손 전환 전에 볼 것", "content": "이 상품이 업계 최고입니다. " + BODY}, auth=KEY)
+P2 = json.loads(t)
+check("심의 금지 표현은 보류(422)", s == 422 and P2.get("held") and "최상급" in P2.get("error", ""), t)
+s, t, *_ = req("/api/posts", {**POST, "title": "둘째 글 제목입니다"}, auth=KEY)
+P3 = json.loads(t)
+check("둘째 글은 순번 3(보류 글 다음)", s == 200 and P3.get("slug", "").endswith("-3"), t)
+s, t, h, _ = req(f"/{A}/posts/{P1['slug']}")
+check("글 화면 열림·제목·본문", s == 200 and "청구 서류 ”한 번에” 챙기는 법 $1" in t and "<h2>청구 서류는 무엇이 필요한가요</h2>" in t and "<li>진단서</li>" in t and "⟦" not in t, s)
+check("글 속 태그·위험한 링크·해시태그 걸러짐", "<script>alert(1)" not in t and "javascript:" not in t and "#보험" not in t and 'href="https://example.com/a"' in t)
+check("글 속 $1·$& 가 그대로", "$1 $&amp; 표시" in t or "$1 $& 표시" in t, t[t.find("표시") - 30:t.find("표시") + 5])
+check("글 화면 구조화 데이터가 JSON", all(json.loads(x) for x in __import__("re").findall(r'<script type="application/ld\+json">(.*?)</script>', t, __import__("re").S)))
+check("글 화면에 「함께 읽으면 좋은 글」", f'{P3["slug"]}.html' in t and "둘째 글 제목입니다" in t)
+s, t, *_ = req(f"/{A}/posts/{P1['slug']}.html")
+check(".html 붙은 글 주소도 열림", s == 200 and "청구 서류" in t, s)
+s, *_ = req(f"/{A}/posts/{P2['slug']}")
+check("보류 글 주소는 없음", s == 404, s)
+s, *_ = req(f"/{A}/post-tpl")
+check("글 화면 틀 직접 못 엶", s == 404, s)
+s, t, *_ = req(f"/{A}/blog")
+check("블로그 목록에 2편·보류 글 없음", s == 200 and "전체 2편" in t and t.count('class="post-row"') == 2 and "실손 전환 전에" not in t and "⟦" not in t, s)
+check("블로그 구조화 데이터가 JSON", all(json.loads(x) for x in __import__("re").findall(r'<script type="application/ld\+json">(.*?)</script>', t, __import__("re").S)))
+s, t, *_ = req(f"/{A}/")
+check("첫 화면에 글 2편", t.count('class="post-row reveal"') == 2 and "⟦" not in t)
+s, t, *_ = req(f"/{B}/blog")
+check("글 없는 설계사 블로그는 0편", s == 200 and "전체 0편" in t and "post-row" not in t and "⟦" not in t, s)
+s, t, *_ = req("/sitemap.xml")
+check("사이트맵에 글 주소(보류 글 제외)", f"/{A}/posts/{P1['slug']}<" in t and f"/{A}/posts/{P2['slug']}<" not in t, t[:300])
+s, t, *_ = req(f"/{A}/api/posts", cookie=CA)
+mine = {p["slug"]: p["status"] for p in json.loads(t)["posts"]}
+check("본인 관리 화면 글 목록(보류 포함 3편)", mine == {P1["slug"]: "published", P2["slug"]: "held", P3["slug"]: "published"}, t[:200])
+s, t, *_ = req(f"/{A}/api/post-act", {"slug": P2["slug"], "act": "show"}, cookie=CA)
+check("보류 글은 본인이 못 올림", s == 404, s)
+s, t, *_ = req(f"/{B}/api/post-act", {"slug": P1["slug"], "act": "hide"}, cookie="")
+check("남의 글은 로그인 없이 못 내림", s == 401, s)
+s, t, *_ = req(f"/{A}/api/post-act", {"slug": P1["slug"], "act": "hide"}, cookie=CA)
+s, *_ = req(f"/{A}/posts/{P1['slug']}")
+check("내린 글은 없는 주소", s == 404, s)
+s, t, *_ = req(f"/{A}/api/post-act", {"slug": P1["slug"], "act": "show"}, cookie=CA)
+s, *_ = req(f"/{A}/posts/{P1['slug']}")
+check("다시 올리면 열림", s == 200, s)
+s, t, *_ = req("/api/posts", {**POST, "id": C, "title": "승인 대기·동의 전 설계사에게 보내는 글"}, auth=KEY)
+check("열려 있지 않은 설계사에겐 403 또는 열린 뒤 200", s in (200, 403), s)
 
 # 정지·연장
 s, t, h, ck = req(f"/{B}/api/login", {"password": "pass-word-1"})

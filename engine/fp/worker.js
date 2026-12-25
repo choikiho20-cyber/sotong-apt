@@ -1,7 +1,9 @@
 // 설계사 홈페이지 한 곳(sotongfp) 일꾼 — build_fp.py 가 out/_worker.js 로 복사하면서 보안 머리글 표를 채운다.
 // /<아이디>/… 는 out/t/ 의 빈칸 틀을 명단(D1 planners)의 값으로 채워 내준다. 신청하면 「승인 대기」, 운영자가 승인하면 열리고, 고치면 바로 바뀐다.
-// 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추) · TG_TOKEN·TG_CHAT(신청 알림, 없으면 알림만 빠짐 — put_secrets_fp.py). 바인딩: DB(D1), ASSETS.
+// 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추) · TG_TOKEN·TG_CHAT(신청 알림, 없으면 알림만 빠짐 — put_secrets_fp.py)
+//         · POSTS_KEY(글해줌이 글을 보낼 때 쓰는 열쇠 — deploy_fp.py 가 만들어 ~/.sotong/sotongfp_posts.txt 에 둔다). 바인딩: DB(D1), ASSETS.
 const HEADERS = /*HEADERS*/[];
+const INSURERS = /*INSURERS*/[];   // 보험사 이름(긴 것부터) — build_fp.py 가 insurers.json 에서 채운다
 
 const DAY = 86400000;
 const FREE_DAYS = 365;            // 무료 기간
@@ -231,7 +233,7 @@ async function saApi(env, req, sub) {
     }[body.act];
     if (!q) return json({ error: '모르는 동작' }, 400);
     await env.DB.prepare(q[0]).bind(...q.slice(1), p.id).run();
-    if (body.act === 'delete') await env.DB.prepare('DELETE FROM notice_reads WHERE planner_id=?').bind(p.id).run();
+    if (body.act === 'delete') await env.DB.batch([env.DB.prepare('DELETE FROM notice_reads WHERE planner_id=?').bind(p.id), env.DB.prepare('DELETE FROM posts WHERE planner_id=?').bind(p.id)]);
     return json({ ok: true });
   }
   if (sub === 'import') {   // 엑셀 붙여넣기 — 동의는 본인이 첫 로그인 때 직접 한다(지점이 대신 못 함)
@@ -269,6 +271,105 @@ async function saApi(env, req, sub) {
     return json({ ok: true });
   }
   return json({ error: '없는 창구' }, 404);
+}
+
+// ---------- 글해줌 글 (D1 posts) ----------
+// 약속은 아파트 공용(engine/apt_publish.py)과 같다: {title, content(마크다운 ## 소제목, HTML 없음), summary, keywords[]} + 받는 사람 id.
+// 저장소·토큰 없이 열쇠 하나(POSTS_KEY)로 모든 설계사 글을 받는다. 심의 자동점검(build.py compliance_check 와 같은 규칙)에 걸리면 held — 화면에 안 나간다.
+const POST_RULES = [   // [라벨, 패턴] — engine/insurance/build.py compliance_check 와 같이 고칠 것
+  ['보험사 이름', INSURERS.length ? new RegExp(INSURERS.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) : /(?!)/],
+  ['수익률·환급률 표현', /수익률|환급률/],
+  ['보장 결과 단정 표현', /받으실 수 있습니다|보장해 드립|보장됩니다|확실히 받|무조건 받/],
+  ['타사 비교 표현', /타사|다른 보험사보다/],
+  ['최상급 표현', /1위|최고|최상급|유일한|업계 최|상위 ?\d+ ?%/],
+  ['승환 유도 표현', /리모델링|갈아타/],
+  ['근거 없는 만족도·비율 표현', /만족도|성공률|승인률|지급률/],
+];
+const SAFE_HREF = /^(https?:\/\/[^\s"'<>()]+|[\w./#?=-]+)$/;
+// 제목·요약·키워드는 화면 속성과 구조화 데이터(JSON)에 그대로 들어간다 — 따옴표·꺾쇠·역슬래시·& 를 글자 단계에서 없앤다
+const oneLine = s => String(s ?? '').replace(/[\s\u0000-\u001f]+/g, ' ').replace(/[<>\\`]/g, '').replace(/"/g, '”').replace(/'/g, '’').replace(/&/g, '＆').trim();
+const mdInline = s => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+function mdToHtml(md) {   // build.py md_to_html 과 같은 모양(## · ### · - · > · ---)
+  const html = [], para = [], ul = [], quote = [];
+  const flush = () => {
+    if (para.length) html.push('<p>' + mdInline(para.join(' ')) + '</p>');
+    if (ul.length) html.push('<ul>' + ul.map(i => `<li>${mdInline(i)}</li>`).join('') + '</ul>');
+    if (quote.length) html.push('<blockquote><p>' + mdInline(quote.join(' ')) + '</p></blockquote>');
+    para.length = ul.length = quote.length = 0;
+  };
+  for (const line of md.split('\n')) {
+    const s = line.trim();
+    if (!s) flush();
+    else if (s.startsWith('### ')) { flush(); html.push(`<h3>${mdInline(s.slice(4))}</h3>`); }
+    else if (s.startsWith('## ')) { flush(); html.push(`<h2>${mdInline(s.slice(3))}</h2>`); }
+    else if (s === '---') { flush(); html.push('<hr>'); }
+    else if (s.startsWith('> ')) { if (para.length || ul.length) flush(); quote.push(s.slice(2)); }
+    else if (s.startsWith('- ')) { if (para.length || quote.length) flush(); ul.push(s.slice(2)); }
+    else { if (ul.length || quote.length) flush(); para.push(s); }
+  }
+  flush();
+  return html.join('\n');
+}
+function cleanBody(text) {   // apt_publish.clean + add 와 같은 기준: 해시태그·카드문구·사진 자리표 걷기, 태그 못 들어오게, 위험한 링크는 글자만
+  let b = String(text ?? '').replace(/\r/g, '').trim().replace(/\[이미지[:：][^\]]*\]/g, '')
+    .replace(/\n\s*해시태그\s*[:：][\s\S]*$/, '').replace(/\n(#\S+\s*)+$/, '').replace(/\n카드문구[:：]?\s*\n[\s\S]*$/, '').trim();
+  b = b.replace(/[<"`\\]/g, c => ({ '<': '&lt;', '"': '”' })[c] || '');
+  return b.replace(/\[([^\]]+)\]\(([^)]*)\)/g, (m, txt, href) => (SAFE_HREF.test(href) ? m : txt));
+}
+function postProblems(title, summary, body) {
+  const hits = [];
+  for (const [label, re] of POST_RULES) {
+    const where = re.test(title + ' ' + summary) ? '제목·요약' : (body.split('\n').find(l => re.test(l)) || '').trim().slice(0, 40);
+    if (where) hits.push(`${label}(${where})`);
+  }
+  return hits;
+}
+const kstDay = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+async function receivePost(env, req) {
+  const ip = ipOf(req), auth = req.headers.get('Authorization') || '';
+  if (await isLocked(env, 'post:' + ip)) return json({ error: '열쇠를 여러 번 틀려 30분 동안 잠겼습니다.' }, 429);
+  // 열쇠 비교는 양쪽을 서명(HMAC)한 값끼리 — 글자 비교 시간으로 열쇠를 한 글자씩 맞혀 가는 길을 막는다
+  if (!env.POSTS_KEY || auth.length !== 7 + env.POSTS_KEY.length || await hmac(env, auth) !== await hmac(env, 'Bearer ' + env.POSTS_KEY)) {
+    await addFail(env, 'post:' + ip);
+    return json({ error: '열쇠가 맞지 않습니다.' }, 401);
+  }
+  const b = await req.json().catch(() => ({}));
+  const p = await getPlanner(env, String(b.id || '').trim().toLowerCase());
+  if (!p) return json({ error: '없는 설계사 아이디입니다.' }, 404);
+  if (state(p) !== 'open') return json({ error: '이 설계사 홈페이지가 열려 있지 않습니다(승인 대기·정지·기간 끝).' }, 403);
+  const title = oneLine(b.title).slice(0, 100), body = cleanBody(b.content);
+  if (!title || body.replace(/[#>|*\-\s]/g, '').length < 100) return json({ error: '제목이 없거나 본문이 100자 미만입니다.' }, 400);   // 빈 글이 검색에 남으면 손해
+  if (body.length > 30000) return json({ error: '본문이 너무 깁니다(3만 자 안).' }, 400);
+  const summary = (oneLine(b.summary) || oneLine(body.replace(/[#>|*\-]/g, ' '))).slice(0, 150);
+  const keywords = oneLine((Array.isArray(b.keywords) ? b.keywords : Array.isArray(b.tags) ? b.tags : []).join(', ')).slice(0, 200);
+  // 보냈는데 답을 못 받아 다시 보내는 경우(글해줌 9/29 규칙) — 하루 안 같은 제목은 새로 넣지 않는다
+  const dup = await env.DB.prepare('SELECT slug, status FROM posts WHERE planner_id=? AND title=? AND created_at>?').bind(p.id, title, later(-1)).first();
+  if (dup) return json({ ok: dup.status === 'published', dup: true, slug: dup.slug, url: `${new URL(req.url).origin}/${p.id}/posts/${dup.slug}` });
+  const hits = postProblems(title, summary, body), day = kstDay();
+  const last = await env.DB.prepare('SELECT slug FROM posts WHERE planner_id=? AND slug LIKE ? ORDER BY id DESC LIMIT 1').bind(p.id, day + '-%').first();
+  const slug = `${day}-${last ? +last.slug.slice(11) + 1 : 1}`;
+  await env.DB.prepare('INSERT INTO posts(planner_id, slug, title, summary, keywords, body, day, status, hold_reason, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .bind(p.id, slug, title, summary, keywords, body, day, hits.length ? 'held' : 'published', hits.join(' · '), iso()).run();
+  if (hits.length) return json({ ok: false, held: true, slug, error: '심의 자동점검에 걸려 보류했습니다(홈페이지에 안 나감): ' + hits.join(' · ') }, 422);
+  return json({ ok: true, slug, url: `${new URL(req.url).origin}/${p.id}/posts/${slug}` });
+}
+const postRow = (p, reveal = '') => `<a class="post-row${reveal}" href="posts/${p.slug}.html"><span class="post-date">${p.day}</span><span class="post-title">${esc(p.title)}</span><span class="post-desc">${esc(p.summary)}</span></a>`;
+// 틀의 글 빈칸 채우기. rest: '' = 첫 화면(최신 6편) · blog = 전체 · post = 글 한 편. 글이 없는 글 주소는 null.
+async function fillPosts(env, t, p, site, kind, slug) {
+  const list = (await env.DB.prepare(`SELECT slug, title, summary, keywords, day${kind === 'post' ? ', body' : ''} FROM posts WHERE planner_id=? AND status='published' ORDER BY id DESC LIMIT 500`).bind(p.id).all()).results;
+  if (kind === 'post') {
+    const one = list.find(x => x.slug === slug);
+    if (!one) return null;
+    const v = { post_title: esc(one.title), post_desc: esc(one.summary), post_keywords: esc(one.keywords), post_date: one.day, post_slug: one.slug, post_html: mdToHtml(one.body),
+      post_related: list.filter(x => x.slug !== slug).slice(0, 3).map(o => `<li><a href="${o.slug}.html">${esc(o.title)}</a></li>`).join('') };
+    return t.replace(/⟦(post_[a-z]+)⟧/g, (m, k) => (k in v ? v[k] : m));
+  }
+  const HOME = 6;
+  const rows = kind === 'blog' ? list.map(x => postRow(x)).join('')
+    : list.slice(0, HOME).map(x => postRow(x, ' reveal')).join('') + (list.length > HOME ? `<a class="btn btn-line posts-all reveal" href="blog.html">글 전체 보기 — ${list.length}편</a>` : '');
+  // 치환값은 함수로 — 문자열로 넣으면 제목의 「$1」·「$&」 를 replace 가 해석한다(글해줌 10/19 사고와 같은 모양)
+  return t.replace('⟦post_rows⟧', () => rows).replaceAll('⟦post_count⟧', String(list.length))
+    .replace('⟦posts_ld⟧', () => JSON.stringify(list.map(x => ({ '@type': 'BlogPosting', headline: x.title, datePublished: x.day, url: `${site}/posts/${x.slug}` }))));
 }
 
 // ---------- 신청 ----------
@@ -335,6 +436,8 @@ async function mine(env, req, p, sub) {
     const { pw, photo, ...pub } = p;
     return json({ ...pub, has_photo: !!photo, state: state({ ...p, last_login: iso() }), terms_ver: TERMS_VER, reconsent: p.terms_ver !== TERMS_VER });
   }
+  if (sub === 'posts' && req.method === 'GET')
+    return json({ posts: (await env.DB.prepare('SELECT slug, title, day, status, hold_reason FROM posts WHERE planner_id=? ORDER BY id DESC LIMIT 200').bind(p.id).all()).results });
   if (sub === 'notice' && req.method === 'GET') {
     const n = await env.DB.prepare(`SELECT id, kind, body, link, link_label, created_at FROM notices
       WHERE starts_at<=? AND ends_at>? AND (target='*' OR (','||target||',') LIKE ? OR (','||target||',') LIKE ?) ORDER BY id DESC LIMIT 1`)
@@ -360,6 +463,14 @@ async function mine(env, req, p, sub) {
     const pw = await hashPw(env, String(b.new_password));
     await env.DB.prepare('UPDATE planners SET pw=? WHERE id=?').bind(pw, p.id).run();
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, pw)) });   // 이 기기만 새 쿠키
+  }
+  if (sub === 'post-act') {   // 내 글 내리기·다시 올리기·지우기. 보류(held) 글은 다시 올릴 수 없다 — 지우고 글해줌에서 고쳐 다시 보낸다
+    const q = { hide: "UPDATE posts SET status='hidden' WHERE status='published' AND planner_id=? AND slug=?",
+      show: "UPDATE posts SET status='published' WHERE status='hidden' AND planner_id=? AND slug=?",
+      delete: 'DELETE FROM posts WHERE planner_id=? AND slug=?' }[b.act];
+    if (!q) return json({ error: '모르는 동작' }, 400);
+    const r = await env.DB.prepare(q).bind(p.id, String(b.slug || '')).run();
+    return r.meta.changes ? json({ ok: true }) : json({ error: '그 글을 찾지 못했습니다.' }, 404);
   }
   if (sub === 'consent') {
     if (!MUST.every(k => b[k])) return json({ error: '필수 서약 다섯 가지' }, 400);
@@ -388,6 +499,8 @@ async function planner(env, req, url, id, rest) {
     // private: 자기 도메인(sotongfp.com)에선 Cloudflare 앞단이 public 사진을 보관해, 정지·삭제 뒤에도 5분간 내줬다(12/23 실주소 자체검사)
     return new Response(Uint8Array.from(atob(p.photo), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300', ...SEC } });
   }
+  if (rest.startsWith('post-tpl')) return notFound();   // 글 화면 틀은 직접 못 연다
+  const postM = rest.match(/^posts\/(\d{4}-\d{2}-\d{2}-\d+)(\.html)?$/);
   const isTools = rest === 'tools' || rest.startsWith('tools/');
   if (isTools) {
     if (!await readTicket(env, cookieOf(req, 'fp_' + id.replace(/-/g, '_')), id, p.pw)) return Response.redirect(`${site}/admin?next=tools`, 302);
@@ -396,7 +509,7 @@ async function planner(env, req, url, id, rest) {
   } else if (s === 'pending') return page('준비 중', '<h1>준비 중인 홈페이지입니다</h1><p>곧 열립니다. 조금만 기다려 주세요.</p>');
   else if (s !== 'open') return lockPage();
 
-  const r = await asset(env, req, '/t/' + rest);
+  const r = await asset(env, req, postM ? '/t/post-tpl' : '/t/' + rest);
   if (r.status >= 300 && r.status < 400) return relocate(r, '/t/', `/${id}/`);
   if (r.status === 404) return notFound();
   const h = new Headers(r.headers);
@@ -409,6 +522,10 @@ async function planner(env, req, url, id, rest) {
   let t = await r.text();
   if (rest.endsWith('tools/common/store.js')) t = t.replaceAll('"boheom-tools"', `"boheom-tools-${id}"`);   // 같은 기기 두 설계사 자료 섞임 막기
   else t = fill(t, p, site);
+  if (!isTools && t.includes('⟦post')) {   // 첫 화면·블로그·글 한 편 — 글해줌이 보낸 글로 채운다
+    t = await fillPosts(env, t, p, site, postM ? 'post' : /^blog(\.html)?$/.test(rest) ? 'blog' : 'home', postM && postM[1]);
+    if (t === null) return notFound();
+  }
   t = t.replace(/(["'`(])\/(assets|tools|posts)\//g, `$1/${id}/$2/`);   // 도구 쪽 파일의 "/assets/…" 같은 맨앞 주소를 /<아이디>/ 아래로 (인라인 스크립트엔 없음 — CSP 지문 그대로)
   if (type.startsWith('text/html')) {
     if (noindex) t = t.replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>');
@@ -422,7 +539,10 @@ async function planner(env, req, url, id, rest) {
 // ---------- 검색 ----------
 async function sitemap(env, url) {
   const ps = (await env.DB.prepare('SELECT id, consent_at, status, expires_at, last_login FROM planners WHERE verified_at IS NOT NULL').all()).results;
-  const locs = ps.filter(p => state(p) === 'open').flatMap(p => [`${url.origin}/${p.id}/`, `${url.origin}/${p.id}/blog`]);
+  const open = new Set(ps.filter(p => state(p) === 'open').map(p => p.id));
+  const posts = (await env.DB.prepare("SELECT planner_id, slug FROM posts WHERE status='published' ORDER BY id DESC LIMIT 20000").all()).results;
+  const locs = [...[...open].flatMap(id => [`${url.origin}/${id}/`, `${url.origin}/${id}/blog`]),
+    ...posts.filter(x => open.has(x.planner_id)).map(x => `${url.origin}/${x.planner_id}/posts/${x.slug}`)];
   return new Response('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     locs.map(l => `  <url><loc>${l}</loc></url>\n`).join('') + '</urlset>\n', { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'max-age=600' } });
 }
@@ -441,6 +561,7 @@ export default {
       if (path === '/robots.txt') return robots(url);
       if (path === '/sitemap.xml') return await sitemap(env, url);
       if (path === '/api/apply' && req.method === 'POST') return await apply(env, req, ctx);
+      if (path === '/api/posts' && req.method === 'POST') return await receivePost(env, req);
       if (path === '/api/check-id') {
         const id = (url.searchParams.get('id') || '').toLowerCase();
         if (!okId(id)) return json({ ok: false, why: '영문 소문자·숫자·하이픈 3~30자, 영문으로 시작' });

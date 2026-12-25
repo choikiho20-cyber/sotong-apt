@@ -42,6 +42,10 @@ SENT = {
     "review_valid": "표본심의유효기간",
 }
 HERO = "assets/hero.svg"   # 사진을 올린 사람은 일꾼이 photo.jpg 로 바꾼다
+# 표본 글 한 편 — 글 화면 틀(t/post-tpl.html)과 첫 화면·블로그 목록의 빈칸을 얻으려고 같이 짓는다(글해줌 글은 일꾼이 D1 posts 에서 채운다).
+# 순서 중요: slug 가 date 로 시작하므로 slug 먼저.
+POST = {"post_slug": "2000-01-01-1", "post_title": "표본글제목", "post_desc": "표본글요약", "post_keywords": "표본글키워드",
+        "post_html": "<p>표본글본문</p>", "post_date": "2000-01-01"}
 
 
 def base_config():
@@ -83,6 +87,33 @@ def tokenize(dist):
     return n
 
 
+def tokenize_posts(dist):
+    """표본 글 → 빈칸. 목록 줄·글 수·구조화 데이터는 통째로 빈칸 하나로 바꾼다(일꾼이 글 수만큼 만들어 넣는다)."""
+    src = dist / "posts" / f"{POST['post_slug']}.html"
+    assert src.exists(), "표본 글 화면이 안 지어졌다"
+    src.rename(dist / "post-tpl.html")
+    (dist / "posts").rmdir()
+    for f in dist.rglob("*"):
+        if not f.is_file() or f.suffix not in (".html", ".txt", ".xml", ".json"):
+            continue
+        t = f.read_text(encoding="utf-8")
+        if POST["post_title"] not in t and POST["post_slug"] not in t:
+            continue
+        if f.name == "llms.txt":   # AI 안내문의 글 목록 줄 — 글 목록은 사이트맵·블로그로 충분하다
+            t = "\n".join(l for l in t.splitlines() if POST["post_title"] not in l and POST["post_slug"] not in l) + "\n"
+        for k, v in POST.items():
+            t = t.replace(v, f"⟦{k}⟧")
+        t, n_rows = re.subn(r'<a class="post-row[^"]*" href="posts/⟦post_slug⟧\.html">.*?</a>', "⟦post_rows⟧", t, flags=re.S)
+        t = re.sub(r'"blogPost": \[.*?\]', '"blogPost": ⟦posts_ld⟧', t, flags=re.S)
+        t = re.sub(r"(?<!\d)1편", "⟦post_count⟧편", t)
+        if f.name == "post-tpl.html":
+            assert t.count("<ul></ul>") == 1, "글 화면의 「함께 읽으면 좋은 글」 빈 목록을 못 찾음"
+            t = t.replace("<ul></ul>", "<ul>⟦post_related⟧</ul>")
+        elif f.name in ("index.html", "blog.html"):
+            assert n_rows == 1, f"{f.name}: 글 목록 줄을 못 찾음"
+        f.write_text(t, encoding="utf-8")
+
+
 def parse_headers(text):
     """_headers → [[경로, [[머리, 값 또는 None(떼기)]…]]…] — 일꾼이 /<아이디>/ 를 뗀 경로로 맞춘다."""
     rules, cur = [], None
@@ -118,6 +149,9 @@ def main():
         shutil.rmtree(UNIT)
     (UNIT / "content").mkdir(parents=True)
     (UNIT / "config.json").write_text(json.dumps(base_config(), ensure_ascii=False, indent=1), encoding="utf-8")
+    (UNIT / "content" / f"{POST['post_slug']}.md").write_text(
+        f"---\ntitle: {POST['post_title']}\ndescription: {POST['post_desc']}\ndate: {POST['post_date']}\nkeywords: {POST['post_keywords']}\n---\n\n표본글본문\n",
+        encoding="utf-8")
     r = subprocess.run([sys.executable, "-X", "utf8", str(ENGINE / "insurance" / "build.py"), str(UNIT)],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
@@ -125,6 +159,7 @@ def main():
     dist = UNIT / "dist"
     rules = parse_headers((dist / "_headers").read_text(encoding="utf-8"))
     print(f"빈칸 넣은 파일 {tokenize(dist)}개")
+    tokenize_posts(dist)
 
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -136,10 +171,21 @@ def main():
     reserved = worker.split("const RESERVED", 1)[1].split("]);", 1)[0]
     loose = [f.stem for f in (HERE / "site").glob("*.html") if f"'{f.stem}'" not in reserved]
     assert not loose, f"site/ 화면 이름 {loose} 이 worker.js RESERVED 에 없음 — 설계사가 그 아이디로 신청하면 화면을 가로챈다"
-    (OUT / "_worker.js").write_text(worker.replace("/*HEADERS*/[]", json.dumps(rules, ensure_ascii=False)), encoding="utf-8")
+    ins = json.loads((ENGINE / "insurance" / "insurers.json").read_text(encoding="utf-8"))   # 심의 규칙 「보험사명 미포함」
+    names = sorted({i["name"] for i in ins["life"] + ins["general"]}, key=len, reverse=True)
+    assert "/*INSURERS*/[]" in worker and names, "보험사 이름을 넣을 자리 또는 목록이 없다"
+    (OUT / "_worker.js").write_text(worker.replace("/*HEADERS*/[]", json.dumps(rules, ensure_ascii=False))
+                                    .replace("/*INSURERS*/[]", json.dumps(names, ensure_ascii=False)), encoding="utf-8")
 
     left = [f"{f.relative_to(OUT)}: {v}" for f in (OUT / "t").rglob("*") if f.is_file() and f.suffix in (".html", ".txt", ".vcf", ".xml", ".json")
-            for v in SENT.values() if v in f.read_text(encoding="utf-8")]
+            for v in [*SENT.values(), "표본글", POST["post_date"]] if v in f.read_text(encoding="utf-8")]
+    tp = (OUT / "t" / "post-tpl.html").read_text(encoding="utf-8")
+    for k in ("post_title", "post_desc", "post_date", "post_slug", "post_html", "post_related"):
+        assert f"⟦{k}⟧" in tp, f"글 화면 틀에 ⟦{k}⟧ 가 없다"
+    for name, keys in (("index.html", ["post_rows"]), ("blog.html", ["post_rows", "post_count", "posts_ld"])):
+        page = (OUT / "t" / name).read_text(encoding="utf-8")
+        for k in keys:
+            assert f"⟦{k}⟧" in page, f"{name} 에 ⟦{k}⟧ 가 없다"
     bad = check_scripts(OUT / "t")
     assert "⟦name⟧" in (OUT / "t" / "index.html").read_text(encoding="utf-8"), "첫 화면에 이름 빈칸이 없다"
     assert not left, "표본 값이 남았다: " + ", ".join(left[:5])
