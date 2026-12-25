@@ -33,7 +33,16 @@ async function load() {
   for (const k of EDIT) $(k).value = me[k] || '';
   if (new URLSearchParams(location.search).get('next') === 'tools' && me.state === 'open') location.href = `/${ID}/tools/`;
   loadPosts();
+  $('codesec').classList.toggle('fp-hide', me.state !== 'open');
+  if (me.state === 'open') $('pcode').value = (await api('post-code')).code || '';
 }
+$('pcopy').addEventListener('click', async () => { await navigator.clipboard.writeText($('pcode').value); msg('글해줌 연결 코드를 복사했습니다.', true); });
+$('pnew').addEventListener('click', async () => {
+  if (!confirm('연결 코드를 새로 만들면 지금 코드는 못 쓰게 됩니다. 글해줌에 새 코드를 다시 붙여 넣어야 글이 올라갑니다. 새로 만들까요?')) return;
+  const r = await api('post-code', {});
+  if (r.ok) $('pcode').value = r.code;
+  msg(r.ok ? '새 코드를 만들었습니다. 글해줌에 다시 붙여 넣어 주세요.' : r.error, r.ok);
+});
 
 // 내 글 — 글해줌이 올린 글 목록. 제목은 textContent 로만 넣는다.
 async function loadPosts() {

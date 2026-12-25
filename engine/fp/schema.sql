@@ -28,3 +28,5 @@ CREATE TABLE IF NOT EXISTS posts (
   hold_reason TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL,
   UNIQUE (planner_id, slug)
 );
+-- 글해줌 연결 코드의 회차 — 본인이 「새로 만들기」를 누르면 +1, 옛 코드는 못 쓴다. 줄이 없으면 0.
+CREATE TABLE IF NOT EXISTS post_codes (planner_id TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0);

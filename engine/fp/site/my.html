@@ -38,6 +38,12 @@
       <p id="state"></p>
       <p><a class="fp-btn y" id="tools" href="#">업무 도구 열기</a> <a class="fp-btn l" id="home" href="#">내 홈페이지 보기</a> <button class="fp-btn l" id="out">나가기</button></p>
     </section>
+    <section class="fp-card fp-hide" id="codesec">
+      <h2>글해줌 연결 코드 <small class="fp-hint">글해줌이 내 홈페이지 블로그에 글을 올릴 때 씁니다</small></h2>
+      <div class="fp-id"><input type="text" id="pcode" readonly autocomplete="off" spellcheck="false" aria-label="글해줌 연결 코드"><button class="fp-btn s d" id="pcopy" type="button">복사</button></div>
+      <p class="fp-hint">글해줌 매장 설정의 「소통FP 연결 코드」 칸에 붙여 넣으면 끝입니다. 이 코드는 비밀번호처럼 다뤄 주세요 — 아는 사람은 내 홈페이지에 글을 올릴 수 있습니다.
+        남에게 알려졌다면 <button class="fp-btn s l" id="pnew" type="button">코드 새로 만들기</button> 를 누르고 글해줌에 새 코드를 다시 붙여 넣으세요.</p>
+    </section>
     <section class="fp-card fp-hide" id="postsec">
       <h2>내 글 <small class="fp-hint">글해줌이 올린 글 — 내리면 홈페이지와 검색에서 빠집니다</small></h2>
       <div class="fp-scroll"><table class="fp-t"><thead><tr><th>날짜</th><th>제목</th><th>상태</th><th></th></tr></thead><tbody id="posts"></tbody></table></div>

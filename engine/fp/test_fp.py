@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """sotongfp 자체검사 — 로컬 시험 서버(wrangler pages dev)에 가짜 설계사로 처음부터 끝까지.
-  1) cd engine/fp && npx wrangler pages dev --port 8796 --binding SA_PASSWORD=local-test-1234 --binding SIGN_KEY=local-sign-key-only-for-dev --binding POSTS_KEY=local-posts-key-1234
+  1) cd engine/fp && npx wrangler pages dev --port 8796 --binding SA_PASSWORD=local-test-1234 --binding SIGN_KEY=local-sign-key-only-for-dev
   2) python -X utf8 engine/fp/test_fp.py [http://127.0.0.1:8796]
 로컬 D1 에서만 돈다(실서버 명단을 건드리지 않음). 매번 시험용 아이디를 새로 지어 겹치지 않게 한다.
 한 시간 안에 두 번 넘게 돌리면 「신청 5건/시간」 잠금에 걸린다 → npx wrangler d1 execute sotongfp --local --command "DELETE FROM fails"
 실서버도 같다: 30분 안에 세 번 돌리면 일부러 틀린 비밀번호가 20번(plip 겹)이 돼 뒤쪽 로그인이 429 → 엉뚱한 항목이 401 로 실패한다(12/23).
 명단에 실제 설계사가 없을 때만 --remote 로 fails 를 비우고, 있으면 30분 기다릴 것. """
+import atexit
 import json
 import pathlib
 import random
@@ -17,8 +18,6 @@ import urllib.request
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8796").rstrip("/")
 SA_PW = "local-test-1234" if "127.0.0.1" in BASE or "localhost" in BASE else \
     (pathlib.Path.home() / ".sotong" / "sotongfp_admin.txt").read_text().strip()   # 실서버 — 화면에 안 찍는다
-LOCAL = "127.0.0.1" in BASE or "localhost" in BASE
-POSTS_KEY = "local-posts-key-1234" if LOCAL else (pathlib.Path.home() / ".sotong" / "sotongfp_posts.txt").read_text().strip()
 tag = "".join(random.choices(string.ascii_lowercase, k=4))
 A, B, C = f"ta{tag}", f"tb{tag}", f"tc{tag}"
 fails = []
@@ -106,6 +105,18 @@ s, t, h, _ = req(f"/{A}/tools/", cookie=C0)
 check("승인 전엔 로그인해도 도구 못 엶", s == 302 and "/admin" in (h.get("Location") or ""), (s, h.get("Location")))
 s, t, h, ck = req("/api/sa/login", {"password": SA_PW})
 SA0 = "; ".join(ck)
+
+
+def cleanup():
+    """중간에 죽어도 가짜 설계사(글·코드 회차 포함)와 시험 소식을 치운다 — 12/25 실서버에 가짜 3명과 소식 1건이 남았었다."""
+    for i in (A, B, C):
+        req("/api/sa/act", {"id": i, "act": "delete"}, cookie=SA0)
+    for x in json.loads(req("/api/sa/list", cookie=SA0)[1]).get("notices", []):
+        if x["body"].startswith("연말 청구 문의가 많습니다."):
+            req("/api/sa/notice-del", {"id": x["id"]}, cookie=SA0)
+
+
+atexit.register(cleanup)
 s, t, *_ = req("/api/sa/list", cookie=SA0)
 check("명단에 승인 대기로 보임", {p["id"]: p["state"] for p in json.loads(t)["planners"]}.get(A) == "pending", t[:120])
 s, t, *_ = req("/sitemap.xml")
@@ -231,17 +242,26 @@ s, t, *_ = req(f"/{A}/api/notice-read", {"id": n["id"]}, cookie=CA)
 s, t, *_ = req("/api/sa/list", cookie=SA)
 check("읽음 1", any(x["id"] == n["id"] and x["reads"] == 1 for x in json.loads(t)["notices"]), t[-200:])
 
-# 글해줌 글 받기 (토큰·저장소 없이 열쇠 하나로)
+# 글해줌 글 받기 (토큰·저장소 없이, 설계사별 연결 코드로)
 BODY = "## 청구 서류는 무엇이 필요한가요\n\n" + "보험금 청구에 필요한 서류를 차례대로 정리했습니다. 진단서와 영수증을 먼저 챙기시면 됩니다. " * 4 + \
     "\n\n- 진단서\n- 진료비 영수증\n\n자세한 것은 [여기](https://example.com/a)와 [나쁜 링크](javascript:alert(1))를 보세요.\n\n<script>alert(1)</script> $1 $& 표시\n\n#보험 #청구"
 POST = {"id": A, "title": '청구 서류 "한 번에" 챙기는 법 $1', "content": BODY, "summary": "", "keywords": ["보험금 청구", "서류"]}
-KEY = "Bearer " + POSTS_KEY
+s, t, *_ = req(f"/{A}/api/post-code")
+check("연결 코드는 로그인해야 보임", s == 401, s)
+s, t, *_ = req(f"/{A}/api/post-code", cookie=CA)
+CODE = json.loads(t)["code"]
+check("연결 코드 = 아이디.서명", CODE.startswith(A + ".") and len(CODE) == len(A) + 41, CODE[:len(A) + 1])
+KEY = "Bearer " + CODE
 s, t, *_ = req("/api/posts", POST)
-check("열쇠 없이 글 못 넣음", s == 401, s)
-s, t, *_ = req("/api/posts", POST, auth="Bearer wrong-key-" + "x" * (len(POSTS_KEY) - 10))
-check("틀린 열쇠로 글 못 넣음", s == 401, s)
-s, t, *_ = req("/api/posts", {**POST, "id": "nobody-here"}, auth=KEY)
-check("없는 아이디로는 404", s == 404, s)
+check("코드 없이 글 못 넣음", s == 401, s)
+s, t, *_ = req("/api/posts", POST, auth="Bearer " + A + "." + "x" * 40)
+check("아이디만 알고 서명을 지어내면 못 넣음", s == 401, s)
+s, t, *_ = req("/api/posts", {**POST, "id": B}, auth=KEY)
+check("내 코드로 남의 아이디에 글 못 넣음", s == 403, s)
+s, t, *_ = req("/api/posts/check", auth=KEY)
+check("연결 테스트(글 안 올림)", s == 200 and json.loads(t) == {"ok": True, "id": A, "name": "최수진", "open": True}, t)
+s, t, *_ = req("/api/posts/check", auth="Bearer " + B + CODE[len(A):])
+check("A 의 서명을 B 아이디에 붙이면 거절", s == 401, s)
 s, t, *_ = req("/api/posts", {**POST, "content": "짧은 글"}, auth=KEY)
 check("100자 안 되는 글 거절", s == 400, s)
 s, t, *_ = req("/api/posts", POST, auth=KEY)
@@ -289,8 +309,13 @@ check("내린 글은 없는 주소", s == 404, s)
 s, t, *_ = req(f"/{A}/api/post-act", {"slug": P1["slug"], "act": "show"}, cookie=CA)
 s, *_ = req(f"/{A}/posts/{P1['slug']}")
 check("다시 올리면 열림", s == 200, s)
-s, t, *_ = req("/api/posts", {**POST, "id": C, "title": "승인 대기·동의 전 설계사에게 보내는 글"}, auth=KEY)
-check("열려 있지 않은 설계사에겐 403 또는 열린 뒤 200", s in (200, 403), s)
+s, t, *_ = req(f"/{A}/api/post-code", {}, cookie=CA)
+NEW = json.loads(t)["code"]
+check("코드 새로 만들기", s == 200 and NEW != CODE and NEW.startswith(A + "."), t[:40])
+s, *_ = req("/api/posts/check", auth=KEY)
+check("새로 만들면 옛 코드는 못 씀", s == 401, s)
+s, t, *_ = req("/api/posts", {**POST, "title": "새 코드로 보내는 셋째 글"}, auth="Bearer " + NEW)
+check("새 코드로 글 받기", s == 200 and json.loads(t).get("ok"), t)
 
 # 정지·연장
 s, t, h, ck = req(f"/{B}/api/login", {"password": "pass-word-1"})

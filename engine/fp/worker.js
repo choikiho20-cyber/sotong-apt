@@ -1,7 +1,6 @@
 // 설계사 홈페이지 한 곳(sotongfp) 일꾼 — build_fp.py 가 out/_worker.js 로 복사하면서 보안 머리글 표를 채운다.
 // /<아이디>/… 는 out/t/ 의 빈칸 틀을 명단(D1 planners)의 값으로 채워 내준다. 신청하면 「승인 대기」, 운영자가 승인하면 열리고, 고치면 바로 바뀐다.
-// 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추) · TG_TOKEN·TG_CHAT(신청 알림, 없으면 알림만 빠짐 — put_secrets_fp.py)
-//         · POSTS_KEY(글해줌이 글을 보낼 때 쓰는 열쇠 — deploy_fp.py 가 만들어 ~/.sotong/sotongfp_posts.txt 에 둔다). 바인딩: DB(D1), ASSETS.
+// 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추) · TG_TOKEN·TG_CHAT(신청 알림, 없으면 알림만 빠짐 — put_secrets_fp.py). 바인딩: DB(D1), ASSETS.
 const HEADERS = /*HEADERS*/[];
 const INSURERS = /*INSURERS*/[];   // 보험사 이름(긴 것부터) — build_fp.py 가 insurers.json 에서 채운다
 
@@ -233,7 +232,7 @@ async function saApi(env, req, sub) {
     }[body.act];
     if (!q) return json({ error: '모르는 동작' }, 400);
     await env.DB.prepare(q[0]).bind(...q.slice(1), p.id).run();
-    if (body.act === 'delete') await env.DB.batch([env.DB.prepare('DELETE FROM notice_reads WHERE planner_id=?').bind(p.id), env.DB.prepare('DELETE FROM posts WHERE planner_id=?').bind(p.id)]);
+    if (body.act === 'delete') await env.DB.batch(['notice_reads', 'posts', 'post_codes'].map(tb => env.DB.prepare(`DELETE FROM ${tb} WHERE planner_id=?`).bind(p.id)));
     return json({ ok: true });
   }
   if (sub === 'import') {   // 엑셀 붙여넣기 — 동의는 본인이 첫 로그인 때 직접 한다(지점이 대신 못 함)
@@ -275,7 +274,26 @@ async function saApi(env, req, sub) {
 
 // ---------- 글해줌 글 (D1 posts) ----------
 // 약속은 아파트 공용(engine/apt_publish.py)과 같다: {title, content(마크다운 ## 소제목, HTML 없음), summary, keywords[]} + 받는 사람 id.
-// 저장소·토큰 없이 열쇠 하나(POSTS_KEY)로 모든 설계사 글을 받는다. 심의 자동점검(build.py compliance_check 와 같은 규칙)에 걸리면 held — 화면에 안 나간다.
+// 저장소·토큰 없이 설계사별 「글해줌 연결 코드」로 받는다. 심의 자동점검(build.py compliance_check 와 같은 규칙)에 걸리면 held — 화면에 안 나간다.
+// 연결 코드 = <아이디>.<서명 앞 40자>, 서명 = HMAC(SIGN_KEY, "posts:<아이디>:<회차>"). 저장하지 않고 매번 다시 계산해 맞춰 본다.
+// 서버 열쇠 하나로 하지 않는 이유(12/25 글해줌 세션): 글해줌의 홈페이지 발행은 고객 PC 에서 돌아 열쇠가 PC 로 내려간다 — 하나면 전원의 홈페이지에 글을 올릴 수 있고,
+// 아이디는 주소에 공개된 값이라 남의 아이디를 적어도 걸러지지 않는다. 코드는 본인이 로그인해야 보이고, 새면 그 한 명만 영향받으며 본인이 새로 만들 수 있다(회차 +1).
+const postCode = async (env, id) => {
+  const n = (await env.DB.prepare('SELECT n FROM post_codes WHERE planner_id=?').bind(id).first())?.n || 0;
+  return `${id}.${(await hmac(env, `posts:${id}:${n}`)).slice(0, 40)}`;
+};
+const sameText = (a, b) => a.length === b.length && [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;   // 걸리는 시간이 내용과 무관한 비교
+async function codeOwner(env, req) {   // 연결 코드의 주인(설계사) 또는 거절 응답
+  const ip = ipOf(req), code = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  if (await isLocked(env, 'post:' + ip)) return json({ error: '연결 코드를 여러 번 틀려 30분 동안 잠겼습니다.' }, 429);
+  const id = code.split('.')[0].toLowerCase(), p = okId(id) ? await getPlanner(env, id) : null;
+  if (!p || !sameText(code, await postCode(env, p.id))) {
+    await addFail(env, 'post:' + ip);
+    return json({ error: '글해줌 연결 코드가 맞지 않습니다. 설계사 관리 화면의 「글해줌 연결 코드」를 다시 복사해 주세요.' }, 401);
+  }
+  await clearFail(env, 'post:' + ip);   // 맞는 코드가 오면 틀린 횟수를 지운다 — 한 PC 에서 코드를 고쳐 붙인 뒤에도 30분 잠기지 않게(로그인과 같은 방식)
+  return p;
+}
 const POST_RULES = [   // [라벨, 패턴] — engine/insurance/build.py compliance_check 와 같이 고칠 것
   ['보험사 이름', INSURERS.length ? new RegExp(INSURERS.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) : /(?!)/],
   ['수익률·환급률 표현', /수익률|환급률/],
@@ -326,16 +344,10 @@ function postProblems(title, summary, body) {
 }
 const kstDay = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 async function receivePost(env, req) {
-  const ip = ipOf(req), auth = req.headers.get('Authorization') || '';
-  if (await isLocked(env, 'post:' + ip)) return json({ error: '열쇠를 여러 번 틀려 30분 동안 잠겼습니다.' }, 429);
-  // 열쇠 비교는 양쪽을 서명(HMAC)한 값끼리 — 글자 비교 시간으로 열쇠를 한 글자씩 맞혀 가는 길을 막는다
-  if (!env.POSTS_KEY || auth.length !== 7 + env.POSTS_KEY.length || await hmac(env, auth) !== await hmac(env, 'Bearer ' + env.POSTS_KEY)) {
-    await addFail(env, 'post:' + ip);
-    return json({ error: '열쇠가 맞지 않습니다.' }, 401);
-  }
+  const p = await codeOwner(env, req);
+  if (p instanceof Response) return p;
   const b = await req.json().catch(() => ({}));
-  const p = await getPlanner(env, String(b.id || '').trim().toLowerCase());
-  if (!p) return json({ error: '없는 설계사 아이디입니다.' }, 404);
+  if (b.id && String(b.id).trim().toLowerCase() !== p.id) return json({ error: '연결 코드의 주인과 글의 id 가 다릅니다.' }, 403);
   if (state(p) !== 'open') return json({ error: '이 설계사 홈페이지가 열려 있지 않습니다(승인 대기·정지·기간 끝).' }, 403);
   const title = oneLine(b.title).slice(0, 100), body = cleanBody(b.content);
   if (!title || body.replace(/[#>|*\-\s]/g, '').length < 100) return json({ error: '제목이 없거나 본문이 100자 미만입니다.' }, 400);   // 빈 글이 검색에 남으면 손해
@@ -436,6 +448,7 @@ async function mine(env, req, p, sub) {
     const { pw, photo, ...pub } = p;
     return json({ ...pub, has_photo: !!photo, state: state({ ...p, last_login: iso() }), terms_ver: TERMS_VER, reconsent: p.terms_ver !== TERMS_VER });
   }
+  if (sub === 'post-code' && req.method === 'GET') return json({ code: await postCode(env, p.id) });
   if (sub === 'posts' && req.method === 'GET')
     return json({ posts: (await env.DB.prepare('SELECT slug, title, day, status, hold_reason FROM posts WHERE planner_id=? ORDER BY id DESC LIMIT 200').bind(p.id).all()).results });
   if (sub === 'notice' && req.method === 'GET') {
@@ -463,6 +476,10 @@ async function mine(env, req, p, sub) {
     const pw = await hashPw(env, String(b.new_password));
     await env.DB.prepare('UPDATE planners SET pw=? WHERE id=?').bind(pw, p.id).run();
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, pw)) });   // 이 기기만 새 쿠키
+  }
+  if (sub === 'post-code') {   // 새로 만들기 — 회차를 올려 옛 코드를 못 쓰게 한다(글해줌에 새 코드를 다시 붙여야 한다)
+    await env.DB.prepare('INSERT INTO post_codes(planner_id, n) VALUES(?, 1) ON CONFLICT(planner_id) DO UPDATE SET n = n + 1').bind(p.id).run();
+    return json({ code: await postCode(env, p.id) });
   }
   if (sub === 'post-act') {   // 내 글 내리기·다시 올리기·지우기. 보류(held) 글은 다시 올릴 수 없다 — 지우고 글해줌에서 고쳐 다시 보낸다
     const q = { hide: "UPDATE posts SET status='hidden' WHERE status='published' AND planner_id=? AND slug=?",
@@ -562,6 +579,10 @@ export default {
       if (path === '/sitemap.xml') return await sitemap(env, url);
       if (path === '/api/apply' && req.method === 'POST') return await apply(env, req, ctx);
       if (path === '/api/posts' && req.method === 'POST') return await receivePost(env, req);
+      if (path === '/api/posts/check') {   // 글해줌 「연결 테스트」 — 글을 올리지 않고 코드가 맞는지만
+        const p = await codeOwner(env, req);
+        return p instanceof Response ? p : json({ ok: true, id: p.id, name: p.name, open: state(p) === 'open' });
+      }
       if (path === '/api/check-id') {
         const id = (url.searchParams.get('id') || '').toLowerCase();
         if (!okId(id)) return json({ ok: false, why: '영문 소문자·숫자·하이픈 3~30자, 영문으로 시작' });

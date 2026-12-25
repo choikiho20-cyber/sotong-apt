@@ -40,11 +40,6 @@ if PROJECT not in wr("pages", "project", "list"):
         wr("pages", "secret", "put", name, "--project-name", PROJECT, input_bytes=key(f, make))
     print("  비밀값 2개 넣음 (운영자 비밀번호: ~/.sotong/sotongfp_admin.txt)")
 
-# 글해줌이 글을 보낼 때 쓰는 열쇠(12/25) — 처음 한 번 만들어 Pages 비밀값으로. 글해줌 서버에는 이 파일 값을 FP_POSTS_KEY 로 넣는다.
-if not (KEYS / "sotongfp_posts.txt").exists():
-    wr("pages", "secret", "put", "POSTS_KEY", "--project-name", PROJECT, input_bytes=key("sotongfp_posts.txt", lambda: secrets.token_urlsafe(48)))
-    print("  글 열쇠 넣음 (~/.sotong/sotongfp_posts.txt)")
-
 wr("d1", "execute", PROJECT, "--remote", "--file", "schema.sql")
 out = wr("pages", "deploy", "--project-name", PROJECT, "--branch", "main", "--commit-dirty=true")
 print("\n".join(l for l in out.splitlines() if "pages.dev" in l or "Uploaded" in l or "Success" in l))
