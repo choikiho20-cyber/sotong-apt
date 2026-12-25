@@ -1,6 +1,6 @@
 // 설계사 홈페이지 한 곳(sotongfp) 일꾼 — build_fp.py 가 out/_worker.js 로 복사하면서 보안 머리글 표를 채운다.
 // /<아이디>/… 는 out/t/ 의 빈칸 틀을 명단(D1 planners)의 값으로 채워 내준다. 신청하면 「승인 대기」, 운영자가 승인하면 열리고, 고치면 바로 바뀐다.
-// 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추). 바인딩: DB(D1), ASSETS.
+// 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추) · TG_TOKEN·TG_CHAT(신청 알림, 없으면 알림만 빠짐 — put_secrets_fp.py). 바인딩: DB(D1), ASSETS.
 const HEADERS = /*HEADERS*/[];
 
 const DAY = 86400000;
@@ -272,7 +272,14 @@ async function saApi(env, req, sub) {
 }
 
 // ---------- 신청 ----------
-async function apply(env, req) {
+// 운영자 알림(텔레그램 「글해줌 알림」 봇 — sotong-marketing 과 같은 방식). TG_CHAT 은 쉼표로 여러 명. 없거나 실패해도 신청은 그대로 된다.
+async function tg(env, text) {
+  if (!env.TG_TOKEN || !env.TG_CHAT) return;
+  await Promise.all(String(env.TG_CHAT).split(',').map(c => c.trim()).filter(Boolean).map(chat_id =>
+    fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id, text, disable_web_page_preview: true }) }).catch(() => null)));
+}
+async function apply(env, req, ctx) {
   const key = 'apply:' + ipOf(req);
   if (await isLocked(env, key, 5)) return json({ error: '신청이 너무 잦습니다. 한 시간 뒤 다시 해 주세요.' }, 429);
   const b = await req.json().catch(() => ({}));
@@ -293,6 +300,8 @@ async function apply(env, req) {
   if (await getPlanner(env, id)) return json({ error: `이미 쓰는 아이디입니다. 지역이나 별명을 붙여 보세요(예: ${id}-jecheon).` }, 409);
   await addFail(env, key, 5, 60);   // 한 곳에서 한 시간 5건까지
   await insertPlanner(env, id, out, await hashPw(env, pw), { consent: true, mkt: b.c3 ? 1 : 0, photo, status: 'pending' });   // 운영자 승인 전엔 안 열린다
+  // 자체검사(test_fp.py)의 가짜 신청(@example.com — 실제로 못 쓰는 예약 주소)은 알리지 않는다. 연락처는 싣지 않는다(관리대장에서 본다).
+  if (!out.email.endsWith('@example.com')) ctx.waitUntil(tg(env, `🆕 소통FP 신청 — 승인 대기\n${out.name} (${out.region}) · ${out.agency}\n아이디 ${id}\n조회·승인: ${new URL(req.url).origin}/super-admin`));
   return json({ ok: true, id });
 }
 
@@ -425,13 +434,13 @@ function robots(url) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname;
     try {
       if (path === '/robots.txt') return robots(url);
       if (path === '/sitemap.xml') return await sitemap(env, url);
-      if (path === '/api/apply' && req.method === 'POST') return await apply(env, req);
+      if (path === '/api/apply' && req.method === 'POST') return await apply(env, req, ctx);
       if (path === '/api/check-id') {
         const id = (url.searchParams.get('id') || '').toLowerCase();
         if (!okId(id)) return json({ ok: false, why: '영문 소문자·숫자·하이픈 3~30자, 영문으로 시작' });
