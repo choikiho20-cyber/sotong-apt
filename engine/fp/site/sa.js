@@ -1,4 +1,4 @@
-// 운영자 화면 — 명단 · 확인/정지/연장/삭제 · 엑셀 붙여넣기 · 소식 쓰기. 글자는 전부 textContent 로 넣는다(신청자가 쓴 글).
+// 운영자 화면 — 명단(관리대장) · 승인/확인/정지/연장/삭제 · 엑셀 붙여넣기 · 소식 쓰기. 글자는 전부 textContent 로 넣는다(신청자가 쓴 글).
 const $ = id => document.getElementById(id);
 const api = (sub, body) => fetch('/api/sa/' + sub, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
   .then(async r => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }));
@@ -7,12 +7,13 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const day = s => (s ? String(s).slice(0, 10) : '');
 const ago = s => Math.floor((Date.now() - Date.parse(s)) / 86400000);
 const COLS = [['id', '아이디'], ['name', '이름'], ['region', '지역'], ['phone', '휴대폰'], ['email', '메일'], ['kakao', '카카오톡'], ['tagline', '한줄소개'],
-  ['intro', '소개글'], ['agency', '대리점명'], ['agency_reg', '대리점등록번호'], ['reg', '설계사등록번호'], ['review', '확인필번호'], ['review_valid', '확인필유효기간']];
-const STATE = { open: '열림', need_consent: '동의 대기', expired: '무료 끝', idle: '미접속 잠김', suspended: '정지' };
+  ['intro', '소개글'], ['agency', '대리점명'], ['agency_reg', '대리점등록번호'], ['reg', '설계사고유번호'], ['review', '확인필번호'], ['review_valid', '확인필유효기간']];
+const STATE = { pending: '승인 대기', open: '열림', need_consent: '동의 대기', expired: '무료 끝', idle: '미접속 잠김', suspended: '정지' };
 let DATA = { planners: [], notices: [] }, TAB = 'all', LAST = [];
 
 const TABS = {
   all: ['전체', () => true],
+  pending: ['승인 대기', p => p.state === 'pending'],
   wait: ['확인 대기', p => p.state === 'open' && !p.verified_at],
   open: ['공개', p => p.state === 'open' && p.verified_at],
   consent: ['동의 대기', p => p.state === 'need_consent'],
@@ -46,10 +47,15 @@ function draw() {
     const st = el('td'); st.append(el('span', STATE[p.state] || p.state, 'fp-tag st-' + p.state)); if (p.cleanup) st.append(el('div', '정리 대상', 'fp-bad'));
     tr.append(td0, el('td', `${p.name} · ${p.region}`), el('td', `${p.agency} / 대리점 ${p.agency_reg} / 설계사 ${p.reg}`),
       el('td', `${p.phone}\n${p.email}`), st, el('td', p.verified_at ? '공개 ' + day(p.verified_at) : '대기'),
-      el('td', p.consent_mkt ? '예' : '-'), el('td', day(p.expires_at)), el('td', `${day(p.last_login)} (${ago(p.last_login)}일 전)`));
+      el('td', p.consent_mkt ? '예' : '-'), el('td', `${day(p.created_at)}\n${ago(p.created_at) + 1}일째`), el('td', day(p.expires_at)), el('td', `${day(p.last_login)} (${ago(p.last_login)}일 전)`));
     const act = el('td');
     const btn = (label, a, cls = 'l', ask) => { const b = el('button', label, 'fp-btn s ' + cls); b.onclick = () => doAct(p.id, a, ask); act.append(b); };
-    p.verified_at ? btn('확인 취소', 'unverify') : btn('확인', 'verify', 'y', `${p.name}(${p.reg}) 등록번호를 확인하셨나요? 검색엔진에 공개됩니다.`);
+    // 조회: 고유번호를 복사해 두고 e-클린보험서비스를 연다(거기서 이름·고유번호 붙여 넣기). 자동 조회는 안 한다 — 사람 확인이 있는 사이트
+    const look = el('button', '조회', 'fp-btn s l');
+    look.onclick = async () => { await navigator.clipboard.writeText(p.reg).catch(() => {}); msg(`${p.name} 고유번호 ${p.reg} 를 복사했습니다. 열린 창의 「보험설계사 정보조회」에 붙여 넣으세요.`, true); window.open('https://www.e-cleanins.or.kr', '_blank', 'noopener'); };
+    act.append(look);
+    if (p.state === 'pending') btn('승인', 'approve', 'y', `${p.name}(${p.reg}) — e-클린에서 조회해 정상 설계사인지 확인하셨나요?\n승인하면 홈페이지가 열리고 검색엔진에 공개됩니다.`);
+    else p.verified_at ? btn('확인 취소', 'unverify') : btn('확인', 'verify', 'y', `${p.name}(${p.reg}) 등록번호를 확인하셨나요? 검색엔진에 공개됩니다.`);
     btn('+1년', 'extend', 'l', `${p.id} 무료 기간을 1년 늘릴까요?`);
     p.status === 'suspended' ? btn('복구', 'restore') : btn('정지', 'suspend', 'l', `${p.id} 홈페이지를 정지할까요?`);
     btn('삭제', 'delete', 'd', `${p.id} (${p.name})를 지웁니다. 되돌릴 수 없습니다. 지울까요?`);
@@ -68,7 +74,12 @@ function draw() {
 async function doAct(id, act, ask) {
   if (ask && !confirm(ask)) return;
   const r = await api('act', { id, act });
-  msg(r.ok ? '처리했습니다.' : r.error, r.ok); load();
+  if (r.ok && act === 'approve') {   // 승인 알림은 대표님이 직접 보낸다(문자·카톡) — 보낼 글을 복사해 둔다
+    const p = DATA.planners.find(x => x.id === id);
+    await navigator.clipboard.writeText(`${p.name} 설계사님, 소통FP 홈페이지가 승인되어 열렸습니다.\n내 홈페이지: ${location.origin}/${id}/\n업무 도구·관리: ${location.origin}/${id}/admin (신청 때 정한 비밀번호)\n- 소통마케팅센터`).catch(() => {});
+    msg(`승인했습니다. ${p.name} 님께 보낼 안내 글을 복사했습니다(${p.phone}).`, true);
+  } else msg(r.ok ? '처리했습니다.' : r.error, r.ok);
+  load();
 }
 
 const save = (name, text, type) => { const a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type })); a.download = name; a.click(); };
@@ -108,8 +119,12 @@ $('reload').onclick = load;
 $('mails').onclick = async () => { await navigator.clipboard.writeText(LAST.map(p => p.email).join(', ')); msg(`${LAST.length}명 메일 주소를 복사했습니다.`, true); };
 $('mkt').onclick = () => save('소식동의자.csv', csv([['아이디', '이름', '지역', '휴대폰', '메일', '동의일'],
   ...DATA.planners.filter(p => p.consent_mkt).map(p => [p.id, p.name, p.region, p.phone, p.email, day(p.consent_at)])]), 'text/csv');
+$('ledger').onclick = () => save(`소통FP_관리대장_${day(new Date().toISOString())}.csv`, csv([
+  ['아이디', '이름', '지역', '휴대폰', '메일', '대리점', '대리점등록번호', '설계사고유번호', '상태', '신청일', '며칠째', '승인(검색 공개)일', '무료 끝', '마지막 로그인', '소식 동의', '경로'],
+  ...DATA.planners.map(p => [p.id, p.name, p.region, p.phone, p.email, p.agency, p.agency_reg, p.reg, STATE[p.state] || p.state, day(p.created_at), ago(p.created_at) + 1,
+    day(p.verified_at), day(p.expires_at), day(p.last_login), p.consent_mkt ? '예' : '', p.source === 'import' ? '엑셀' : '신청'])]), 'text/csv');
 $('tpl').onclick = () => save('설계사_일괄등록_틀.csv', csv([COLS.map(c => c[1]), ['choisujin', '최수진', '제천', '010-1234-5678', 'me@example.com',
-  'https://open.kakao.com/o/xxxx', '제천에서 보험금 청구부터 보장 정리까지', '', '○○보험대리점', '제2020-00000호', '1234567890', '', '']]), 'text/csv');
+  'https://open.kakao.com/o/xxxx', '제천에서 보험금 청구부터 보장 정리까지', '', '○○보험대리점', '제2020-00000호', '20201234567890', '', '']]), 'text/csv');
 $('dry').onclick = () => runImport(true);
 $('make').onclick = () => runImport(false);
 $('copyres').onclick = async () => {

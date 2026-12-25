@@ -1,5 +1,5 @@
 // 설계사 홈페이지 한 곳(sotongfp) 일꾼 — build_fp.py 가 out/_worker.js 로 복사하면서 보안 머리글 표를 채운다.
-// /<아이디>/… 는 out/t/ 의 빈칸 틀을 명단(D1 planners)의 값으로 채워 내준다. 신청 즉시 열리고, 고치면 바로 바뀐다.
+// /<아이디>/… 는 out/t/ 의 빈칸 틀을 명단(D1 planners)의 값으로 채워 내준다. 신청하면 「승인 대기」, 운영자가 승인하면 열리고, 고치면 바로 바뀐다.
 // 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추). 바인딩: DB(D1), ASSETS.
 const HEADERS = /*HEADERS*/[];
 
@@ -7,7 +7,8 @@ const DAY = 86400000;
 const FREE_DAYS = 365;            // 무료 기간
 const IDLE_LOCK_DAYS = 120;       // 90일 미접속 알림 + 30일 → 잠금
 const CLEANUP_AFTER_DAYS = 30;    // 잠긴 뒤 이만큼 지나면 운영자 화면 「정리 대상」
-const TERMS_VER = '2026-12-19';
+const TERMS_VER = '2026-12-25';   // 12/25 광고 게재 동의·승인제 추가 — 옛 판으로 동의한 사람은 관리 화면에서 새로 동의해야 도구가 열린다
+const SHOW_COUNT_FROM = 10;       // 「지금 N명이 씁니다」는 이만큼 넘어야 보인다(적을 때 숫자는 오히려 깎아 먹는다)
 const RESERVED = new Set(['apply', 'super-admin', 'api', 't', 'assets', 'tools', 'admin', 'index', 'robots', 'sitemap',
   'fp', 'og', 'www', 'blog', 'posts', 'privacy', 'login', 'logout', 'about', 'help', 'static', 'favicon', 'my', 'sa', 'notice',
   'terms', 'fp-notice', 'sotong', 'sotongfp', 'support', 'contact']);   // site/ 의 화면 이름은 전부 여기 있어야 한다(build_fp.py 가 검사)
@@ -16,6 +17,9 @@ const SAFE = /^[^<>"'`\\&\u0000-\u001f]*$/;   // 화면·속성·구조화 데�
 const ROOT_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
   "font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; " +
   "base-uri 'none'; form-action 'self'; object-src 'none'";
+// 신청서만: 안내 영상(유튜브)을 끝까지 봤는지 알아야 해서 플레이어 스크립트·틀을 연다
+const APPLY_CSP = ROOT_CSP.replace("script-src 'self'", "script-src 'self' https://www.youtube.com")
+  .replace('frame-ancestors', 'frame-src https://www.youtube.com https://www.youtube-nocookie.com; frame-ancestors');
 const SEC = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains', 'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -41,16 +45,19 @@ const FIELDS = {   // [필수, 최대 길이, 모양, 안내]
   intro: [0, 400, null, '소개 글(400자 안)'],
   agency: [1, 40, /^.{2,40}$/, '소속 대리점명'],
   agency_reg: [1, 30, /^.{3,30}$/, '대리점 등록번호'],
-  reg: [1, 30, /^.{3,30}$/, '설계사 협회 등록번호'],
+  // 12/25 실제 신청에 13자리도 있었다 — 자릿수로 못 박지 않고 운영자가 e-클린보험서비스에서 조회한다
+  reg: [1, 14, /^\d{10,14}$/, '설계사 고유번호(숫자만, 보통 14자리)'],
   review: [0, 60, null, '준법감시 확인필 번호'],
   review_valid: [0, 40, null, '확인필 유효기간'],
 };
 const ALL = Object.keys(FIELDS);
+const MUST = ['c1', 'c2', 'c4', 'c5', 'c6'];   // 필수 서약: 개인정보 · 약관(승인제·기간) · 광고 게재 · AI 키와 비용 · 게시 책임. c3 = 소식 수신(선택)
 const EDITABLE = ['region', 'phone', 'kakao', 'tagline', 'intro', 'review', 'review_valid'];
 function clean(input, keys, partial = false) {
   const out = {}, errs = [];
   for (const k of keys) {
     let v = String(input[k] ?? '').replace(/\s+/g, ' ').trim();
+    if (k === 'reg') v = v.replace(/[-\s]/g, '');
     const [req, max, re, label] = FIELDS[k];
     if (!v) { if (req) errs.push(label); else out[k] = ''; continue; }
     if (!SAFE.test(v)) { errs.push(label + ' — 꺾쇠·따옴표·&·역슬래시는 못 씁니다'); continue; }
@@ -113,6 +120,7 @@ const clearFail = (env, k) => env.DB.prepare('DELETE FROM fails WHERE k=?').bind
 function state(p) {
   const t = Date.now();
   if (p.status === 'suspended') return 'suspended';
+  if (p.status === 'pending') return 'pending';
   if (!p.consent_at) return 'need_consent';
   if (Date.parse(p.expires_at) < t) return 'expired';
   if (Date.parse(p.last_login) < t - IDLE_LOCK_DAYS * DAY) return 'idle';
@@ -124,6 +132,13 @@ function cleanupDue(p) {   // 잠긴 지 30일 넘음 → 운영자 화면 「�
   if (s === 'idle') return Date.parse(p.last_login) < t - (IDLE_LOCK_DAYS + CLEANUP_AFTER_DAYS) * DAY;
   return false;
 }
+// 승인된 설계사 수 — 10분에 한 번만 센다. SHOW_COUNT_FROM 아래면 0(숫자를 안 보여 준다). 지어낸 숫자 금지: 명단에서만.
+let COUNT = { n: 0, at: 0 };
+async function userCount(env) {
+  if (Date.now() - COUNT.at > 600000) COUNT = { n: (await env.DB.prepare("SELECT COUNT(*) AS n FROM planners WHERE status='active' AND verified_at IS NOT NULL").first()).n, at: Date.now() };
+  return COUNT.n >= SHOW_COUNT_FROM ? COUNT.n : 0;
+}
+const adBand = (origin, n) => `<p class="legal" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(128,128,128,.3)"><a href="${origin}/" rel="noopener"><b>소통FP</b> · 보험설계사 전용 홈페이지와 업무 도구${n ? ` · 설계사 ${n}명 사용 중` : ''} · 나도 만들기 →</a></p>`;
 const getPlanner = (env, id) => env.DB.prepare('SELECT * FROM planners WHERE id=?').bind(id).first();
 const touch = (env, id) => env.DB.prepare('UPDATE planners SET last_login=? WHERE id=?').bind(iso(), id).run();
 
@@ -170,12 +185,12 @@ async function rootFile(env, req, path, extra = {}) {
   return new Response(r.body, { status: r.status, headers: h });
 }
 
-function insertPlanner(env, id, f, pw, { source = 'apply', consent = false, mkt = 0, photo = null } = {}) {
+function insertPlanner(env, id, f, pw, { source = 'apply', consent = false, mkt = 0, photo = null, status = 'active' } = {}) {
   const t = iso();
   return env.DB.prepare(`INSERT INTO planners(id,name,region,phone,email,kakao,tagline,intro,agency,agency_reg,reg,review,review_valid,photo,pw,
     consent_at,consent_mkt,terms_ver,status,source,created_at,expires_at,last_login) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .bind(id, f.name, f.region, f.phone, f.email, f.kakao, f.tagline, f.intro, f.agency, f.agency_reg, f.reg, f.review, f.review_valid,
-      photo, pw, consent ? t : null, mkt, consent ? TERMS_VER : null, 'active', source, t, later(FREE_DAYS), t).run();
+      photo, pw, consent ? t : null, mkt, consent ? TERMS_VER : null, status, source, t, later(FREE_DAYS), t).run();
 }
 
 // ---------- 운영자 ----------
@@ -205,6 +220,8 @@ async function saApi(env, req, sub) {
     const p = await getPlanner(env, String(body.id || ''));
     if (!p) return json({ error: '없는 아이디' }, 404);
     const q = {
+      // 승인 = 열기 + 검색 공개 + 무료 1년을 승인일부터 다시 셈
+      approve: ["UPDATE planners SET status='active', verified_at=?, expires_at=?, last_login=? WHERE status='pending' AND id=?", iso(), later(FREE_DAYS), iso()],
       verify: ['UPDATE planners SET verified_at=? WHERE id=?', iso()],
       unverify: ['UPDATE planners SET verified_at=NULL WHERE id=?'],
       suspend: ["UPDATE planners SET status='suspended' WHERE id=?"],
@@ -265,7 +282,8 @@ async function apply(env, req) {
   if (!okId(id)) errs.unshift('영문 아이디(소문자·숫자·하이픈 3~30자, 예: choisujin)');
   const pw = String(b.password || '');
   if (pw.length < 8 || pw.length > 64) errs.push('비밀번호(8자 이상)');
-  if (!b.c1 || !b.c2) errs.push('필수 동의 두 가지');
+  if (!MUST.every(k => b[k])) errs.push('필수 서약 다섯 가지');
+  if (!out.name || String(b.sign || '').replace(/\s/g, '') !== out.name.replace(/\s/g, '')) errs.push('서명(위에 적은 이름을 그대로)');
   let photo = null;
   if (b.photo) {
     if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.photo) || b.photo.length > 400000) errs.push('사진(jpg 300KB 안)');
@@ -274,7 +292,7 @@ async function apply(env, req) {
   if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
   if (await getPlanner(env, id)) return json({ error: `이미 쓰는 아이디입니다. 지역이나 별명을 붙여 보세요(예: ${id}-jecheon).` }, 409);
   await addFail(env, key, 5, 60);   // 한 곳에서 한 시간 5건까지
-  await insertPlanner(env, id, out, await hashPw(env, pw), { consent: true, mkt: b.c3 ? 1 : 0, photo });
+  await insertPlanner(env, id, out, await hashPw(env, pw), { consent: true, mkt: b.c3 ? 1 : 0, photo, status: 'pending' });   // 운영자 승인 전엔 안 열린다
   return json({ ok: true, id });
 }
 
@@ -306,7 +324,7 @@ async function mine(env, req, p, sub) {
   if (sub === 'me' && req.method === 'GET') {
     await touch(env, p.id);   // 들어와 있으면 「쓰는 사람」 — 미접속 잠금이 풀린다
     const { pw, photo, ...pub } = p;
-    return json({ ...pub, has_photo: !!photo, state: state({ ...p, last_login: iso() }), terms_ver: TERMS_VER });
+    return json({ ...pub, has_photo: !!photo, state: state({ ...p, last_login: iso() }), terms_ver: TERMS_VER, reconsent: p.terms_ver !== TERMS_VER });
   }
   if (sub === 'notice' && req.method === 'GET') {
     const n = await env.DB.prepare(`SELECT id, kind, body, link, link_label, created_at FROM notices
@@ -335,7 +353,7 @@ async function mine(env, req, p, sub) {
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, pw)) });   // 이 기기만 새 쿠키
   }
   if (sub === 'consent') {
-    if (!b.c1 || !b.c2) return json({ error: '필수 동의 두 가지' }, 400);
+    if (!MUST.every(k => b[k])) return json({ error: '필수 서약 다섯 가지' }, 400);
     await env.DB.prepare('UPDATE planners SET consent_at=?, consent_mkt=?, terms_ver=? WHERE id=?').bind(iso(), b.c3 ? 1 : 0, TERMS_VER, p.id).run();
     return json({ ok: true });
   }
@@ -356,16 +374,18 @@ async function planner(env, req, url, id, rest) {
   if (rest.startsWith('api/')) return mine(env, req, p, rest.slice(4));
   if (rest === 'admin' || rest === 'admin/') return rootFile(env, req, '/my', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
   if (rest === 'photo.jpg') {
-    if (!p.photo || s !== 'open') return new Response('없음', { status: 404 });   // 닫힌 홈페이지는 사진도 안 내준다
+    // 닫힌 홈페이지는 사진도 안 내준다. no-store: 자기 도메인에선 앞단이 .jpg 의 404 도 몇 분 보관해, 승인 직후 사진이 안 나왔다(12/25 실주소 자체검사)
+    if (!p.photo || s !== 'open') return new Response('없음', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     // private: 자기 도메인(sotongfp.com)에선 Cloudflare 앞단이 public 사진을 보관해, 정지·삭제 뒤에도 5분간 내줬다(12/23 실주소 자체검사)
     return new Response(Uint8Array.from(atob(p.photo), c => c.charCodeAt(0)), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300', ...SEC } });
   }
   const isTools = rest === 'tools' || rest.startsWith('tools/');
   if (isTools) {
     if (!await readTicket(env, cookieOf(req, 'fp_' + id.replace(/-/g, '_')), id, p.pw)) return Response.redirect(`${site}/admin?next=tools`, 302);
-    if (s === 'need_consent' || s === 'suspended' || s === 'expired') return Response.redirect(`${site}/admin`, 302);
+    if (s !== 'open' && s !== 'idle' || p.terms_ver !== TERMS_VER) return Response.redirect(`${site}/admin`, 302);   // 승인 대기·옛 서약도 관리 화면으로
     if (rest.startsWith('tools/api/')) return json({ error: '이 기능(AI)은 무료판에서 준비 중입니다.' }, 501);
-  } else if (s !== 'open') return lockPage();
+  } else if (s === 'pending') return page('준비 중', '<h1>준비 중인 홈페이지입니다</h1><p>곧 열립니다. 조금만 기다려 주세요.</p>');
+  else if (s !== 'open') return lockPage();
 
   const r = await asset(env, req, '/t/' + rest);
   if (r.status >= 300 && r.status < 400) return relocate(r, '/t/', `/${id}/`);
@@ -383,6 +403,7 @@ async function planner(env, req, url, id, rest) {
   t = t.replace(/(["'`(])\/(assets|tools|posts)\//g, `$1/${id}/$2/`);   // 도구 쪽 파일의 "/assets/…" 같은 맨앞 주소를 /<아이디>/ 아래로 (인라인 스크립트엔 없음 — CSP 지문 그대로)
   if (type.startsWith('text/html')) {
     if (noindex) t = t.replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>');
+    if (!isTools) t = t.replace('</footer>', adBand(url.origin, await userCount(env)) + '</footer>');   // 무료 제공 조건(서약 c4) — 소통 안내 띠
     if (rest === 'tools/' || rest === 'tools/index.html') t = t.replace('</body>', '<script src="/fp-notice.js" defer></script></body>');
   }
   h.delete('Content-Length'); h.delete('ETag');
@@ -423,6 +444,13 @@ export default {
       if (m && okId(m[1])) {
         if (!m[2]) return Response.redirect(`${url.origin}/${m[1]}/${url.search}`, 301);   // 틀 안 링크가 상대 경로라 끝 / 가 필요
         return await planner(env, req, url, m[1], m[2].slice(1));
+      }
+      if (path === '/apply' || path === '/apply.html') return await rootFile(env, req, path, { 'Content-Security-Policy': APPLY_CSP });
+      if (path === '/') {   // 첫 화면에만 「지금 N명」 — SHOW_COUNT_FROM 명 넘을 때부터
+        const r = await rootFile(env, req, path), n = await userCount(env);
+        const h = new Headers(r.headers);
+        h.delete('Content-Length'); h.delete('ETag');
+        return new Response((await r.text()).replace('<!--count-->', n ? `<p class="fp-count">지금 설계사 <b>${n}명</b>이 쓰고 있습니다</p>` : ''), { status: r.status, headers: h });
       }
       return await rootFile(env, req, path);
     } catch (e) {

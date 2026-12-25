@@ -54,8 +54,10 @@ def person(i, **kw):
     d = {"id": i, "name": "최수진", "region": "제천", "phone": "010-1234-5678", "email": f"{i}@example.com",
          "kakao": "https://open.kakao.com/o/abcDEF12", "tagline": "제천에서 보험금 청구부터 보장 정리까지 돕습니다",
          "intro": "편하게 물어보세요.", "agency": "가나보험대리점", "agency_reg": "제2020-01234호", "reg": "2020123456",
-         "review": "", "review_valid": "", "password": "pass-word-1", "c1": True, "c2": True, "c3": True}
+         "review": "", "review_valid": "", "password": "pass-word-1", "c1": True, "c2": True, "c3": True,
+         "c4": True, "c5": True, "c6": True}
     d.update(kw)
+    d.setdefault("sign", d["name"])   # 서명 = 이름 그대로
     return d
 
 
@@ -78,16 +80,49 @@ s, t, *_ = req("/api/apply", person(B, tagline='<script>alert(1)</script>'))
 check("꺾쇠 넣은 소개 막힘", s == 400 and "꺾쇠" in t, t)
 s, t, *_ = req("/api/apply", person(B, c2=False))
 check("필수 동의 없으면 막힘", s == 400, s)
+s, t, *_ = req("/api/apply", person(B, c4=False))
+check("광고 게재 서약 없으면 막힘", s == 400 and "서약" in t, t)
+s, t, *_ = req("/api/apply", person(B, sign="다른사람"))
+check("서명이 이름과 다르면 막힘", s == 400 and "서명" in t, t)
 s, t, *_ = req("/api/apply", person(B, reg=""))
-check("등록번호 비면 막힘", s == 400 and "등록번호" in t, t)
+check("고유번호 비면 막힘", s == 400 and "고유번호" in t, t)
+s, t, *_ = req("/api/apply", person(B, reg="제2020-가나"))
+check("고유번호는 숫자만", s == 400 and "고유번호" in t, t)
 s, t, *_ = req("/api/apply", person(B, name="김민호", phone="01099998888", photo="data:image/jpeg;base64,/9j/4AAQ"))
 check("신청 B", s == 200, t)
+
+# 승인제 — 신청만으로는 안 열린다
+s, t, *_ = req(f"/{A}/")
+check("승인 전엔 「준비 중」·내용 안 나감", s == 200 and "준비 중" in t and "최수진" not in t, t[:120])
+s, *_ = req(f"/{B}/photo.jpg")
+check("승인 전엔 사진도 안 나감", s == 404, s)
+s, t, h, ck = req(f"/{A}/api/login", {"password": "pass-word-1"})
+C0 = "; ".join(ck)
+s, t, *_ = req(f"/{A}/api/me", cookie=C0)
+check("승인 전 본인 화면 상태 = 승인 대기", json.loads(t).get("state") == "pending", t[:120])
+s, t, h, _ = req(f"/{A}/tools/", cookie=C0)
+check("승인 전엔 로그인해도 도구 못 엶", s == 302 and "/admin" in (h.get("Location") or ""), (s, h.get("Location")))
+s, t, h, ck = req("/api/sa/login", {"password": SA_PW})
+SA0 = "; ".join(ck)
+s, t, *_ = req("/api/sa/list", cookie=SA0)
+check("명단에 승인 대기로 보임", {p["id"]: p["state"] for p in json.loads(t)["planners"]}.get(A) == "pending", t[:120])
+s, t, *_ = req("/sitemap.xml")
+check("승인 전엔 사이트맵에 없음", f"/{A}/" not in t)
+for i in (A, B):
+    s, t, *_ = req("/api/sa/act", {"id": i, "act": "approve"}, cookie=SA0)
+check("승인", s == 200, t)
+s, t, *_ = req("/sitemap.xml")
+check("승인하면 사이트맵에 들어감(열기+검색 공개 한 번에)", f"/{A}/" in t and f"/{B}/" in t, t[:200])
+for i in (A, B):   # 아래 「확인」 시험을 위해 검색 공개만 되돌린다
+    req("/api/sa/act", {"id": i, "act": "unverify"}, cookie=SA0)
 
 s, t, h, _ = req(f"/{A}")
 check("끝 / 없으면 붙여서 넘김", s == 301 and (h.get("Location") or "").endswith(f"/{A}/"), (s, h.get("Location")))
 s, t, h, _ = req(f"/{A}/")
 check("A 홈페이지 열림·이름 채움", s == 200 and "최수진" in t and "⟦" not in t, s)
 check("A 연락처·등록번호 채움", "010-1234-5678" in t and "2020123456" in t and "가나보험대리점" in t)
+check("바닥에 소통FP 안내 띠(무료 조건)", "<b>소통FP</b>" in t and "나도 만들기" in t)
+check("10명 안 되면 사용자 수는 안 보임", "명 사용 중" not in t or "pages.dev" not in BASE and "127.0.0.1" not in BASE)
 check("검색 확인 전엔 noindex", 'content="noindex' in t and "noindex" in (h.get("X-Robots-Tag") or ""))
 check("홈페이지 CSP 지문 머리글", "sha256-" in (h.get("Content-Security-Policy") or ""))
 s, t, h, _ = req(f"/{A}/blog.html")
@@ -172,6 +207,8 @@ CC = "; ".join(ck)
 s, t, *_ = req(f"/{C}/api/me", cookie=CC)
 check("첫 로그인 → 동의 대기", json.loads(t).get("state") == "need_consent", t[:100])
 s, t, *_ = req(f"/{C}/api/consent", {"c1": True, "c2": True, "c3": False}, cookie=CC)
+check("옛 동의 두 가지만으로는 안 됨(서약 다섯 가지)", s == 400, s)
+s, t, *_ = req(f"/{C}/api/consent", {"c1": True, "c2": True, "c4": True, "c5": True, "c6": True, "c3": False}, cookie=CC)
 s, t, *_ = req(f"/{C}/")
 check("본인 동의 뒤 열림", s == 200 and "박지점" in t, t[:100])
 for _ in range(5):

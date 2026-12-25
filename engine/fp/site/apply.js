@@ -1,7 +1,30 @@
-// 신청서 — 아이디 확인, 사진 줄이기, 보내기. 같은 확인을 서버(worker.js clean)가 한 번 더 한다.
+// 신청서 — 아이디 확인, 사진 줄이기, 서약·안내 영상 끝까지 보기, 보내기. 같은 확인을 서버(worker.js clean)가 한 번 더 한다.
 const $ = id => document.getElementById(id);
 $('host').textContent = location.host + '/';
 let photo = '', timer;
+const MUST = ['c1', 'c2', 'c4', 'c5', 'c6'];   // worker.js MUST 와 같아야 한다
+// 안내 영상 유튜브 id. 비어 있으면 영상 단계 없이 신청된다. 넣으면 끝까지 봐야 「신청하기」가 켜진다.
+// ponytail: 브라우저에서만 막는다(서버는 봤는지 알 수 없음) — 개발자 도구를 아는 사람은 건너뛸 수 있다. 목적은 '안 읽고 신청'을 줄이는 것.
+const VIDEO = '';
+let watched = !VIDEO;
+if (VIDEO) {
+  $('vsec').classList.remove('fp-hide');
+  $('go').disabled = true;
+  document.head.append(Object.assign(document.createElement('script'), { src: 'https://www.youtube.com/iframe_api' }));
+  window.onYouTubeIframeAPIReady = () => {
+    let seen = 0;
+    const finish = () => { watched = true; $('go').disabled = false; $('vmsg').className = 'fp-hint fp-ok'; $('vmsg').textContent = '끝까지 보셨습니다. 아래 「신청하기」를 눌러 주세요.'; };
+    const pl = new YT.Player('player', { videoId: VIDEO, host: 'https://www.youtube-nocookie.com', playerVars: { rel: 0, playsinline: 1 },
+      events: { onStateChange: e => { if (e.data === YT.PlayerState.ENDED && seen >= pl.getDuration() - 3) finish(); } } });
+    setInterval(() => {
+      if (watched || !pl.getCurrentTime) return;
+      const t = pl.getCurrentTime(), d = pl.getDuration() || 0;
+      if (t > seen + 3) pl.seekTo(seen, true);   // 건너뛰면 본 데까지로 되돌린다(2배속 재생은 통과)
+      else if (t > seen) seen = t;
+      if (d) $('vmsg').textContent = `${Math.floor(seen / d * 100)}% 봤습니다 — 끝까지 보시면 「신청하기」가 켜집니다.`;
+    }, 500);
+  };
+}
 
 $('id').addEventListener('input', () => {
   const el = $('id');
@@ -38,8 +61,11 @@ $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = (t, ok) => { $('msg').innerHTML = ''; const d = document.createElement('p'); d.className = 'fp-msg ' + (ok ? 'ok' : 'err'); d.textContent = t; $('msg').append(d); };
   if ($('password').value !== $('password2').value) return msg('비밀번호 두 칸이 다릅니다.');
-  if (!$('c1').checked || !$('c2').checked) return msg('필수 동의 두 가지에 체크해 주세요.');
-  const body = { photo, c1: $('c1').checked, c2: $('c2').checked, c3: $('c3').checked, website: $('website').value };
+  if (!MUST.every(k => $(k).checked)) return msg('서약서의 [필수] 다섯 가지에 모두 체크해 주세요.');
+  if ($('sign').value.replace(/\s/g, '') !== $('name').value.replace(/\s/g, '')) return msg('서명 칸에는 2번에 적은 이름을 그대로 적어 주세요.');
+  if (!watched) return msg('안내 영상을 끝까지 보시면 신청할 수 있습니다.');
+  const body = { photo, c3: $('c3').checked, sign: $('sign').value, website: $('website').value };
+  for (const k of MUST) body[k] = true;
   for (const k of ['id', 'name', 'region', 'phone', 'email', 'kakao', 'tagline', 'intro', 'agency', 'agency_reg', 'reg', 'review', 'review_valid', 'password']) body[k] = $(k).value;
   $('go').disabled = true;
   try {
@@ -47,10 +73,10 @@ $('f').addEventListener('submit', async e => {
     const j = await r.json();
     if (!r.ok || !j.ok) return msg(j.error || '신청이 되지 않았습니다.');
     const home = `${location.origin}/${j.id}/`;
-    $('home').href = $('home').textContent = home;
+    $('home').textContent = home;
     $('adm').href = $('adm').textContent = home + 'admin';
     $('f').classList.add('fp-hide'); $('done').classList.remove('fp-hide');
     scrollTo(0, 0);
   } catch { msg('연결이 끊겼습니다. 잠시 후 다시 눌러 주세요.'); }
-  finally { $('go').disabled = false; }
+  finally { $('go').disabled = !watched; }
 });

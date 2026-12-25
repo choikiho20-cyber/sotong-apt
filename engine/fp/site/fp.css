@@ -39,7 +39,12 @@ table.fp-t th,table.fp-t td{border-bottom:1px solid #eee;padding:7px 6px;text-al
 table.fp-t th{background:#fafaf8;position:sticky;top:0}
 .fp-tag{display:inline-block;border-radius:20px;padding:1px 8px;font-size:12px;font-weight:700}
 .st-open{background:#e7f6ec;color:#0b5a2a}.st-idle,.st-expired{background:#fff3cd;color:#7a5300}
-.st-suspended{background:#fdecea;color:#8a1c1c}.st-need_consent{background:#e8eefc;color:#1b3d91}
+.st-suspended{background:#fdecea;color:#8a1c1c}.st-need_consent,.st-pending{background:#e8eefc;color:#1b3d91}
+table.fp-t td{white-space:pre-line}
+.fp-steps{margin:0 0 10px;padding-left:22px}.fp-steps li{margin:6px 0}
+details ol{padding-left:20px;margin:8px 0 0}
+.fp-video{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}.fp-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.fp-count{display:inline-block;margin:14px auto 0!important;padding:6px 14px;border:1px solid #444;border-radius:20px;font-size:14px;color:#fff!important}.fp-count b{color:#ffd400}
 .fp-tabs button{background:#fff;border:1px solid #ccc;border-radius:20px;padding:6px 12px;margin:2px;cursor:pointer;font:600 13px Pretendard,sans-serif}
 .fp-tabs button.on{background:#111;color:#fff;border-color:#111}
 .fp-scroll{overflow:auto;max-height:70vh;border:1px solid #eee;border-radius:10px}
