@@ -2,7 +2,10 @@
 // /<아이디>/… 는 out/t/ 의 빈칸 틀을 명단(D1 planners)의 값으로 채워 내준다. 신청하면 「승인 대기」, 운영자가 승인하면 열리고, 고치면 바로 바뀐다.
 // 비밀값: SA_PASSWORD(운영자 화면) · SIGN_KEY(쿠키 서명·비밀번호 후추) · TG_TOKEN·TG_CHAT(신청 알림, 없으면 알림만 빠짐 — put_secrets_fp.py). 바인딩: DB(D1), ASSETS.
 const HEADERS = /*HEADERS*/[];
-const INSURERS = /*INSURERS*/[];   // 보험사 이름(긴 것부터) — build_fp.py 가 insurers.json 에서 채운다
+const INSURERS = /*INSURERS*/[];
+// 보험 세대 일꾼의 AI 창구 묶음({TOOL_API, call}) — build_fp.py 가 _build/unit/dist/_worker.js 를 통째로 감싸 넣는다(창구 코드를 두 벌로 두지 않는다)
+const UNIT_API = /*UNIT_API*/null;
+const AI_OFF = ['drawer', 'track'];   // 상품 서랍·방문 기록은 세대마다 따로 둔 DB 표를 쓴다 — 소통FP 명단 DB 엔 없다   // 보험사 이름(긴 것부터) — build_fp.py 가 insurers.json 에서 채운다
 
 const DAY = 86400000;
 const FREE_DAYS = 365;            // 무료 기간
@@ -522,7 +525,13 @@ async function planner(env, req, url, id, rest) {
   if (isTools) {
     if (!await readTicket(env, cookieOf(req, 'fp_' + id.replace(/-/g, '_')), id, p.pw)) return Response.redirect(`${site}/admin?next=tools`, 302);
     if (s !== 'open' && s !== 'idle' || p.terms_ver !== TERMS_VER) return Response.redirect(`${site}/admin`, 302);   // 승인 대기·옛 서약도 관리 화면으로
-    if (rest.startsWith('tools/api/')) return json({ error: '이 기능(AI)은 무료판에서 준비 중입니다.' }, 501);
+    if (rest.startsWith('tools/api/')) {   // AI 창구 — 로그인한 본인만 여기까지 온다
+      const name = rest.slice(10), mod = UNIT_API && !AI_OFF.includes(name) && Object.hasOwn(UNIT_API.TOOL_API, name) && UNIT_API.TOOL_API[name];
+      if (!mod) return json({ error: '이 기능은 소통FP에서 준비 중입니다.' }, 501);
+      if (!(req.headers.get('x-gemini-key') || '').trim()) return json({ error: '내 구글 AI 키를 넣어 주세요. 키 칸 아래 「키 받는 법」을 누르면 3분 안에 받을 수 있습니다.' }, 401);
+      // env 를 넘기지 않는다 — 우리 비밀값·명단 DB 가 AI 창구에 닿지 않고, 설계사 본인 키로만 돈다(비용도 본인 구글 계정)
+      return UNIT_API.call(mod, req, { TOOLS_GATED: true });
+    }
   } else if (s === 'pending') return page('준비 중', '<h1>준비 중인 홈페이지입니다</h1><p>곧 열립니다. 조금만 기다려 주세요.</p>');
   else if (s !== 'open') return lockPage();
 

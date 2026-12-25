@@ -174,8 +174,16 @@ def main():
     ins = json.loads((ENGINE / "insurance" / "insurers.json").read_text(encoding="utf-8"))   # 심의 규칙 「보험사명 미포함」
     names = sorted({i["name"] for i in ins["life"] + ins["general"]}, key=len, reverse=True)
     assert "/*INSURERS*/[]" in worker and names, "보험사 이름을 넣을 자리 또는 목록이 없다"
+    # AI 창구: 보험 세대 일꾼(짓고 난 dist/_worker.js)을 함수 하나로 감싸 넣는다. 끝의 export 만 떼고 창구 표와 부르는 함수를 꺼낸다.
+    unit = (dist / "_worker.js").read_text(encoding="utf-8")
+    tail = "export {\n  index_default as default\n};"
+    assert unit.count(tail) == 1 and "var TOOL_API = {" in unit and "var call = (" in unit and "import " not in unit.split("\n", 1)[0], \
+        "보험 세대 일꾼의 모양이 바뀌었다 — AI 창구를 꺼내는 방식을 다시 볼 것"
+    unit_api = "(() => {\n" + unit.replace(tail, "return { TOOL_API, call };") + "\n})()"
+    assert "/*UNIT_API*/null" in worker
     (OUT / "_worker.js").write_text(worker.replace("/*HEADERS*/[]", json.dumps(rules, ensure_ascii=False))
-                                    .replace("/*INSURERS*/[]", json.dumps(names, ensure_ascii=False)), encoding="utf-8")
+                                    .replace("/*INSURERS*/[]", json.dumps(names, ensure_ascii=False))
+                                    .replace("/*UNIT_API*/null", unit_api), encoding="utf-8")
 
     left = [f"{f.relative_to(OUT)}: {v}" for f in (OUT / "t").rglob("*") if f.is_file() and f.suffix in (".html", ".txt", ".vcf", ".xml", ".json")
             for v in [*SENT.values(), "표본글", POST["post_date"]] if v in f.read_text(encoding="utf-8")]

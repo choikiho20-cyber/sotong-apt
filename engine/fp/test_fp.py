@@ -31,10 +31,10 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 OPEN = urllib.request.build_opener(NoRedirect)
 
 
-def req(path, body=None, cookie="", method=None, auth=""):
+def req(path, body=None, cookie="", method=None, auth="", key=""):
     data = json.dumps(body).encode() if body is not None else None
     r = urllib.request.Request(BASE + path, data=data, method=method or ("POST" if data else "GET"),
-                               headers={"Content-Type": "application/json", "Cookie": cookie, "Authorization": auth,
+                               headers={"Content-Type": "application/json", "Cookie": cookie, "Authorization": auth, "x-gemini-key": key.encode("utf-8").decode("latin-1"),
                                         "User-Agent": "Mozilla/5.0 (sotongfp test)"})   # 기본 Python-urllib 은 Cloudflare 가 403
     try:
         res = OPEN.open(r)
@@ -166,7 +166,15 @@ check("도구 속 맨앞 주소가 /아이디/ 아래로", s == 200 and '"/asset
 s, t, *_ = req(f"/{B}/tools/", cookie=CA)
 check("A 쿠키로 B 도구 못 엶", s == 302, s)
 s, t, *_ = req(f"/{A}/tools/api/extract", {"x": 1}, cookie=CA)
-check("AI 창구는 준비 중", s == 501, s)
+check("AI 창구: 내 구글 키 없으면 401 안내", s == 401 and "구글 AI 키" in t, (s, t[:80]))
+s, t, *_ = req(f"/{A}/tools/api/extract", {"x": 1})
+check("AI 창구: 로그인 없이는 못 씀", s == 302, s)
+s, t, *_ = req(f"/{A}/tools/api/keycheck", cookie=CA, key="이건키가아님")
+check("AI 창구: 키 모양이 아니면 거절(창구 코드까지 닿음)", s == 400 and "키 모양" in t, (s, t[:80]))
+s, t, *_ = req(f"/{A}/tools/api/drawer", cookie=CA, key="AIza" + "x" * 35)
+check("AI 창구: 상품 서랍은 준비 중", s == 501, s)
+s, t, *_ = req(f"/{A}/tools/api/constructor", cookie=CA, key="AIza" + "x" * 35)
+check("AI 창구: 없는 이름은 501", s == 501, s)
 s, t, *_ = req(f"/{A}/api/me", cookie=CA)
 me = json.loads(t)
 check("내 정보·상태 open", me.get("state") == "open" and "pw" not in me, t[:120])

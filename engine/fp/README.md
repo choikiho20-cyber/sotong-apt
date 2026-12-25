@@ -11,7 +11,7 @@
 | `schema.sql` | 명단·소식·읽음·잠금 기록 표 |
 | `site/` | 첫 화면, `/apply` 신청서, `/terms` 약관 초안, `/<아이디>/admin` 본인 관리, `/super-admin`, 소식 카드 |
 | `deploy_fp.py` | 짓기 → (처음이면) Pages 프로젝트·비밀값 → 표 → 올리기 |
-| `test_fp.py` | 106가지 자체검사. 중간에 죽어도 가짜 설계사·시험 소식을 치운다(atexit). 로컬: `wrangler pages dev` 뒤 그냥 실행 / 실서버: `test_fp.py https://sotongfp.pages.dev` (가짜 설계사 만들고 끝에 지움) |
+| `test_fp.py` | 110가지 자체검사. 중간에 죽어도 가짜 설계사·시험 소식을 치운다(atexit). 로컬: `wrangler pages dev` 뒤 그냥 실행 / 실서버: `test_fp.py https://sotongfp.pages.dev` (가짜 설계사 만들고 끝에 지움) |
 
 비밀값: `~/.sotong/sotongfp_admin.txt`(운영자 비밀번호), `~/.sotong/sotongfp_sign.txt`(**절대 바꾸지 말 것** — 비밀번호 후추라 바꾸면 전원 로그인 불가).
 
@@ -50,7 +50,7 @@ GET https://sotongfp.com/api/posts/check   + 같은 Authorization   → {"ok":tr
 ## 아직 안 한 것 (다음 단계)
 1. **도메인** ~~구매·연결~~ 12/23 끝: sotongfp.com 을 Cloudflare 에서 사서(1년, 자동 갱신) Pages 「사용자 지정 도메인」에 붙임. 실주소 자체검사는 `test_fp.py https://sotongfp.com`. 남은 것 = 서치콘솔·서치어드바이저 도메인 등록, `www.sotongfp.com`(지금 안 열림 — 붙이려면 사용자 지정 도메인에 하나 더 + 맨주소로 넘기기). pages.dev 에선 일부러 전부 noindex.
 2. **글해줌 연결**: 받는 쪽(여기)은 12/25 끝 — 위 「글해줌 글 받기」. 남은 것 = 글해줌 쪽 발행기(`publish_to_fp`)와 매장 설정에 「소통FP 연결 코드」 칸(글해줌 담당 세션에 요청함), 글 사진.
-3. **AI 창구**(`/<아이디>/tools/api/*`)는 501. 상품 설명·녹취 요약 등 AI 메뉴는 「준비 중」. 신청서·서약서는 「본인 구글 AI 키로 쓴다」고 이미 안내한다 → 보험 세대 일꾼의 `x-gemini-key`(본인 키) 길을 그대로 옮기면 우리 비용 없이 열 수 있다(서랍 `products` 표는 D1 이 달라 따로).
+3. **AI 창구**(`/<아이디>/tools/api/*`) 12/26 열림: `build_fp.py` 가 보험 세대 일꾼(`_build/unit/dist/_worker.js`)을 함수 하나로 감싸 `UNIT_API` 로 넣고, 소통FP 일꾼은 로그인한 본인의 요청만 넘긴다. **본인 구글 키(`x-gemini-key`)가 있어야만** 돌고 env 는 넘기지 않는다(우리 비밀값·DB·비용 없음). 상품 서랍(`drawer`)·방문 기록(`track`)은 세대별 DB 표라 501. 실제 키로 끝까지 돌려 보는 확인은 아직(가짜 키로 구글 거절까지만 확인).
 4. **견본·대표님 홈페이지 옮기기**(boheom-sample, boheom-jecheon-choi) — 지금은 따로 지은 세대 그대로 둠.
 5. **알림**: 새 신청이 와도 운영자에게 알림이 없다(「승인 대기」 탭을 직접 봐야 함) — 텔레그램 알림 붙이기. **메일 발송**: 90일 미접속·무료 끝 30일 전 알림은 운영자 화면 탭에서 메일 주소를 복사해 손으로 보냄. 자동 발송 수단 정하면 붙이기.
 6. **약관·동의서 법무 확인**(`site/terms.html` 맨 위에 「초안」 표시), 스팸이 늘면 Turnstile.
