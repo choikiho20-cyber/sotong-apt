@@ -1,6 +1,6 @@
 // 무료 체험 세대 전용(11/20 대표님 "이름·전화·동의만 받고 2번까지, 체험판 워터마크"). config.json "tools_trial": true 인 세대만
 // build.py 가 dist/tools/trial.js 로 넣고 도구 모든 쪽에 붙인다. 정식 세대엔 이 파일이 없어 도구 코드의 TrialGate 확인은 그냥 지나간다.
-// 막는 것: 보고서 PDF 2건(같은 파일 다시 열기·「견본 회사로 먼저 보기」·정관 화면 파일은 셈하지 않음, 12/26) · 엑셀·영상 저장 · PPT 는 장마다 「체험판」 표시를 박아서 내보냄 · 화면·인쇄물엔 흐르는 「체험판입니다」(12/26).
+// 막는 것: 보고서 PDF 2건(같은 파일 다시 열기·「견본 회사로 먼저 보기」·정관 화면 파일은 셈하지 않음, 12/26) · 엑셀·영상·정관 Word 저장(12/26) · PPT 는 장마다 「체험판」 표시를 박아서 내보냄 · 화면·인쇄물엔 흐르는 「체험판입니다」(12/26).
 // ponytail: 2건 셈은 이 기기(localStorage). 기록을 지우면 입장 쿠키도 같이 지워져 다시 이름·전화를 넣어야 한다 — 그 자체가 새 신청.
 (() => {
   const MAX = 2, KEY = "corp_trial_reports";
@@ -63,7 +63,6 @@
   }   // 아래쪽 작은 안내 줄은 뺐다 — 장마다 있는 원래 밑글씨와 겹쳤다(11/20 파워포인트로 그려 확인)
   let Wrapped;
   window.TrialGate = {
-    mark: MARK,   // 정관 Word 파일 쪽마다 머리글로 들어간다(법인도구 web/articles — 12/26 대표님 "둘 다 고쳐 줘")
     async pdf(file) {
       const list = read(), fp = `${file.name}|${file.size}`;
       if (list.includes(fp)) return;
