@@ -4,7 +4,7 @@
   1) cd engine/corpfp && npx wrangler pages dev --port 8798 --binding SA_PASSWORD=local-test-1234 --binding SIGN_KEY=local-sign-key-only-for-dev
   2) python -X utf8 engine/corpfp/test_corpfp.py [http://127.0.0.1:8798]
 로컬 D1 에서만 돈다(실서버 명단을 건드리지 않음). 매번 시험용 아이디를 새로 지어 겹치지 않게 한다.
-한 시간 안에 두 번 넘게 돌리면 「신청 5건/시간」 잠금에 걸린다 → npx wrangler d1 execute sotongcorp --local --command "DELETE FROM fails"
+로컬은 돌릴 때마다 먼저 잠금 기록을 비운다(끝의 「한꺼번에 12개」 검사가 접속 위치 겹을 채운다) → npx wrangler d1 execute sotongcorp --local --command "DELETE FROM fails"
 실주소도 같다: 30분 안에 세 번 돌리면 일부러 틀린 비밀번호가 20번(plip 겹)이 돼 뒤쪽 로그인이 429 → 엉뚱한 항목이 401 로 실패한다.
 명단에 실제 신청자가 없을 때만 --remote 로 fails 를 비우고, 있으면 30분 기다릴 것. 가짜 신청자는 전부 @example.com 이고 끝에 지운다."""
 import atexit
@@ -194,6 +194,10 @@ s, t, h, _ = req(f"/{A}/tools/")
 check("로그인 전 도구 → 관리 화면으로", s == 302 and "admin?next=tools" in (h.get("Location") or ""), (s, h.get("Location")))
 s, t, h, _ = req(f"/{A}/tools/corp/app.js")
 check("로그인 전엔 도구 스크립트도 못 받음", s == 302, s)
+# 12/27 보안 검토: 문 검사는 주소 글자를 그대로 보는데 파일 내주는 쪽은 %74 를 t 로 풀고 겹친 / 를 합쳐, 아래 주소로 로그인 없이 도구가 내려왔다
+for sneak in (f"/{A}/%74ools/corp/app.js", f"/{A}/tools%2Fcorp/app.js", f"/{A}//tools/corp/app.js", f"/{A}/%74ools/corp/", "/%74/index.html", f"/{A}/post%2Dtpl"):
+    s, t, *_ = req(sneak)
+    check(f"★ 돌려 적은 주소로 문을 못 비켜 감: {sneak.replace(A, '<id>')}", s == 404 and len(t) < 3000, (s, len(t)))
 s, t, *_ = req(f"/{A}/api/login", {"password": "wrong-pass"})
 check("틀린 비밀번호 막힘", s == 401, s)
 s, t, h, ck = req(f"/{A}/api/login", {"password": "pass-word-1"})
@@ -315,7 +319,7 @@ check("광고 내리면 칸이 빔", json.loads(req(f"/{A}/api/notice", cookie=C
 
 # 글해줌 글 받기 (토큰·저장소 없이, 사람별 연결 코드로)
 BODY = "## 가지급금은 왜 쌓이나요\n\n" + "대표가 회사 돈을 쓴 흔적이 정리되지 않으면 가지급금으로 남습니다. 해마다 인정이자가 붙습니다. " * 4 + \
-    "\n\n- 인정이자\n- 대손 처리 제한\n\n자세한 것은 [여기](https://example.com/a)와 [나쁜 링크](javascript:alert(1))를 보세요.\n\n<script>alert(1)</script> $1 $& 표시\n\n#법인 #가지급금"
+    "\n\n- 인정이자\n- 대손 처리 제한\n\n자세한 것은 [여기](https://example.com/a)와 [나쁜 링크](javascript:alert(1))와 [가]나](javascript:alert(2))를 보세요.\n\n<script>alert(1)</script> $1 $& 표시\n\n#법인 #가지급금"
 POST = {"id": A, "title": '가지급금 "한 번에" 살펴보는 순서 $1', "content": BODY, "summary": "", "keywords": ["가지급금", "인정이자"]}
 s, t, *_ = req(f"/{A}/api/post-code")
 check("연결 코드는 로그인해야 보임", s == 401, s)
@@ -348,7 +352,8 @@ P3 = json.loads(t)
 check("둘째 글은 순번 3(보류 글 다음)", s == 200 and P3.get("slug", "").endswith("-3"), t)
 s, t, h, _ = req(f"/{A}/posts/{P1['slug']}")
 check("글 화면 열림·제목·본문", s == 200 and "가지급금 ”한 번에” 살펴보는 순서 $1" in t and "<h2>가지급금은 왜 쌓이나요</h2>" in t and "<li>인정이자</li>" in t and "⟦" not in t, s)
-check("글 속 태그·위험한 링크·해시태그 걸러짐", "<script>alert(1)" not in t and "javascript:" not in t and "#법인" not in t and 'href="https://example.com/a"' in t)
+check("글 속 태그·위험한 링크·해시태그 걸러짐", "<script>alert(1)" not in t and "javascript:alert(1)" not in t and "#법인" not in t and 'href="https://example.com/a"' in t)
+check("★ 괄호를 비튼 링크(「[가]나](javascript:…)」)도 링크가 안 됨", 'href="javascript:' not in t and "<a href=\"j" not in t, t[t.find("alert(2)") - 80:t.find("alert(2)") + 12])
 check("글 속 $1·$& 가 그대로", "$1 $&amp; 표시" in t or "$1 $& 표시" in t, t[t.find("표시") - 30:t.find("표시") + 5])
 check("글 화면 구조화 데이터가 JSON", all(json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', t, re.S)))
 check("글 화면에 「함께 읽으면 좋은 글」", f'{P3["slug"]}.html' in t and "둘째 글 제목입니다" in t)
@@ -406,11 +411,26 @@ s, t, *_ = req("/api/sa/act", {"id": A, "act": "extend"}, cookie=SA)
 s, t, *_ = req("/api/sa/list", cookie=SA)
 after = next(p for p in json.loads(t)["planners"] if p["id"] == A)["expires_at"]
 check("+1년 연장", after[:4] == str(int(before[:4]) + 1), (before, after))
+if LOCAL:   # 로컬에서만 — 틀린 비밀번호 12개를 한꺼번에(실주소에서 하면 접속 위치 겹이 차서 다음 검사가 30분 막힌다). 다음 로컬 검사 전에 fails 를 비울 것
+    import threading
+    got = []
+    ts = [threading.Thread(target=lambda: got.append(req(f"/{B}/api/login", {"password": "wrong-guess-x"})[0])) for _ in range(12)]
+    [x.start() for x in ts]
+    [x.join() for x in ts]
+    check("★ 한꺼번에 보내도 5번까지만 확인받음(먼저 세고 확인)", got.count(401) <= 5 and got.count(401) + got.count(429) == 12, got)
+    s, *_ = req(f"/{B}/api/login", {"password": "pass-word-1"})
+    check("그 뒤엔 맞는 비밀번호도 잠김", s == 429, s)
 for i in (A, B, C):
     req("/api/sa/act", {"id": i, "act": "delete"}, cookie=SA)
 req("/api/sa/notice-del", {"id": n["id"]}, cookie=SA)   # 시험 소식이 실제 제천 신청자에게 가지 않게
 s, *_ = req(f"/{A}/")
 check("삭제하면 없는 주소", s == 404, s)
+# 지운 아이디를 다른 사람이 다시 쓰는 경우 — 옛 사람의 글해줌 연결 코드가 새 사람 홈페이지에 통하면 안 된다(신청 횟수를 안 쓰게 일괄 등록으로 만든다)
+s, t, *_ = req("/api/sa/import", {"rows": [{**rows[0], "id": A, "email": f"{A}@example.com"}]}, cookie=SA)
+check("같은 아이디로 다시 만들기", s == 200 and json.loads(t)["results"][0].get("ok"), t[:160])
+s, *_ = req("/api/posts/check", auth="Bearer " + NEW)
+check("★ 지운 사람의 연결 코드는 새 사람에게 안 통함", s == 401, s)
+req("/api/sa/act", {"id": A, "act": "delete"}, cookie=SA)
 
 print(f"\n{'통과' if not fails else '실패 ' + str(len(fails)) + '건: ' + ', '.join(fails)}")
 sys.exit(1 if fails else 0)

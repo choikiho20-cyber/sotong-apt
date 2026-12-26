@@ -85,7 +85,8 @@ async function doAct(id, act, ask) {
 }
 
 const save = (name, text, type) => { const a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type })); a.download = name; a.click(); };
-const csv = rows => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+// 엑셀은 = + - @ 로 시작하는 칸을 수식으로 돌린다 — 신청자가 적은 값이 관리대장을 여는 PC 에서 실행되지 않게 앞에 ' 를 붙인다(12/27 보안 검토)
+const csv = rows => rows.map(r => r.map(v => `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`).join(',')).join('\r\n');
 
 function parsePaste() {
   const lines = $('paste').value.replace(/\r/g, '').split('\n').filter(l => l.trim());

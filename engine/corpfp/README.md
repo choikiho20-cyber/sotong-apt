@@ -12,14 +12,20 @@
 | `site/` | 첫 화면, `/apply` 신청서, `/terms` 약관 초안, `/<아이디>/admin` 본인 관리, `/super-admin`, 소식 카드 |
 | `deploy_corpfp.py` | 짓기 → (처음이면) 명단 DB·Pages 프로젝트·비밀값 → 표 → 올리기 |
 | `put_secrets_corpfp.py` | 신청 알림(텔레그램) 열쇠 넣기 — 대표님이 한 번 실행 |
-| `test_corpfp.py` | 자체검사 144항목. 로컬: `wrangler pages dev` 뒤 그냥 실행 / 실주소: `test_corpfp.py https://sotongcorp.pages.dev` (가짜 신청자 `@example.com` 을 만들고 끝에 지운다) |
+| `test_corpfp.py` | 자체검사(로컬 155항목 · 실주소 153항목). 로컬: 잠금 기록을 비우고 `wrangler pages dev` 뒤 실행 / 실주소: `test_corpfp.py https://sotongcorp.pages.dev` (가짜 신청자 `@example.com` 을 만들고 끝에 지운다). **올린 직후 30초쯤은 옛 버전이 답할 수 있다 — 조금 기다렸다 돌릴 것**(12/27 그 틈에 돌려 헛 실패 2건). 로컬 서버는 다시 지은 뒤 껐다 켠다(폴더를 비우고 짓기 때문에 새 일꾼을 못 읽는 때가 있다) |
 | `audit_corpfp.py` | 실제로 나가는 화면을 받아 놓고 homepage-seo 점검(`audit.py`)을 돌린다. `audit.py out` 으로 직접 재면 일꾼이 내주는 것(robots·sitemap·보안 머리글)을 「없음」으로 잘못 읽는다 |
 | `site/<32자리>.txt` | IndexNow 열쇠(공개 파일). 검색 공개된 사람의 새 글이 올라오면 일꾼이 빙·네이버 등에 알린다 — 임시 주소(pages.dev)에서는 알리지 않는다 |
 
 ## 지금 상태 (12/27)
 
 - 임시 주소 **https://sotongcorp.pages.dev** 에 올라가 있다(Pages 프로젝트 `sotongcorp`, 명단 D1 `sotongcorp`). 명단은 비어 있다.
-- 로컬·실주소 자체검사 144/144, 받아서 잰 점검 FAIL 0, Mozilla Observatory A+ 125.
+- 로컬 155/155 · 실주소 153/153, 받아서 잰 점검 FAIL 0, Mozilla Observatory A+ 125.
+- **12/27 보안 검토 5건을 고쳤다(소통FP 원본에서 그대로 따라온 것 — 그쪽 담당 세션에 알림).** 고치기 전 로컬에서 전부 재현했고, 첫째는 실주소에서도 뚫려 있었다.
+  1. 주소를 돌려 적으면(`/<아이디>/%74ools/…`, `//tools/…`) 로그인 없이 도구 파일이 내려옴 → `%`·`\`·겹친 `/` 가 든 주소는 받지 않는다(`fetch` 맨 위)
+  2. 「[가]나](javascript:…)」 꼴 링크가 걸러지지 않고 링크가 됨 → 받을 때와 그릴 때 같은 무늬(`MD_LINK`), 그릴 때도 주소 검사
+  3. 지운 아이디를 다른 사람이 다시 쓰면 옛 사람의 글해줌 연결 코드가 통함 → 코드 서명에 신청 시각을 넣음
+  4. 틀린 비밀번호를 한꺼번에 보내면 잠금이 안 걸림(30개 전부 통과) → 한 문장으로 세고(`addFail`), 비밀번호 확인은 「먼저 세고 → 맞으면 되돌린다」(`pwTry`·`pwOk`)
+  5. 관리대장 CSV 에 `=`·`+`·`-`·`@` 로 시작하는 값이 엑셀 수식으로 돌 수 있음 → 앞에 `'` 를 붙임(`site/sa.js` `csv`)
 - 로컬 시험 DB는 `wrangler.toml` 의 DB 번호마다 따로다 — 번호가 바뀌면(다른 PC·처음 올린 직후) `npx wrangler d1 execute sotongcorp --local --file schema.sql` 을 다시 한다(안 하면 「no such table」 500).
 - 텔레그램 신청 알림은 아직 안 켰다(`put_secrets_corpfp.py` 를 대표님이 한 번 실행). 그 전에는 신청이 와도 알림 없이 `/super-admin` 「승인 대기」에만 쌓인다.
 
