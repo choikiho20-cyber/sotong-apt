@@ -1,0 +1,10 @@
+﻿# 법인 경영 컨설턴트 홈페이지 한 곳(sotongcorp) — Pages 프로젝트. 올리기는 deploy_corpfp.py
+name = "sotongcorp"
+pages_build_output_dir = "out"
+compatibility_date = "2025-01-01"
+
+# 소통FP(sotongfp) 명단과 따로 쓰는 DB. 번호가 0 뿐이면 deploy_corpfp.py 가 처음 올릴 때 만들어 채운다.
+[[d1_databases]]
+binding = "DB"
+database_name = "sotongcorp"
+database_id = "6c9a38df-da55-47ae-a214-f85ec7004cf8"

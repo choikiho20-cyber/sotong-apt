@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 이름 홈페이지 만들기 — 법인 경영 컨설턴트 | 소통마케팅센터</title>
+<meta name="description" content="검색되는 법인 경영 컨설턴트 홈페이지와 업무 도구 신청서. 신청서를 내면 승인 뒤 열어 드립니다.">
+<link rel="canonical" href="https://sotongcorp.com/apply">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/fp.css">
+</head>
+<body>
+<header class="fp-hero" style="padding:30px 20px 26px"><h1 style="font-size:24px">대표님이 검색해 보는 이름, <b>내 이름 홈페이지</b></h1>
+<p>신청서를 내면 승인 뒤 열어 드립니다. 작성은 5분이면 됩니다.</p><p class="fp-small">제작비 무료</p></header>
+<main class="fp-wrap">
+<form id="f" novalidate>
+  <section class="fp-card fp-why">
+    <p class="fp-why-eye">신청 전에 꼭 읽어 주세요</p>
+    <h2>이 홈페이지는 <b>내 이름을 검색에 세우려고</b> 만듭니다</h2>
+    <ol class="fp-why-list">
+      <li><b>내 이름이 브랜드가 됩니다</b><span>회사를 옮겨도 주소·쌓인 글·검색 기록은 내 이름에 남습니다.</span></li>
+      <li><b>대표님은 만나기 전에 이름부터 검색합니다</b><span>제도 글이 쌓인 홈페이지가 첫 미팅 전에 먼저 일합니다. 목표는 소개를 기다리지 않는 영업입니다.</span></li>
+      <li><b>글이 쌓여야 검색에 올라갑니다 — <em>글해줌</em></b><span>홈페이지는 집이고, 글은 그 집으로 오는 길입니다. 글해줌이 블로그·홈페이지 글을 대신 써서 쌓아 드립니다. 일찍 쌓기 시작할수록 앞섭니다.</span></li>
+      <li><b>업무 도구는 덤입니다</b><span>브리핑·계산표만 쓰면 이 홈페이지의 일부만 쓰는 겁니다.</span></li>
+    </ol>
+    <p class="fp-why-note">글해줌은 원하실 때 따로 신청하는 서비스이며, 검색 순위를 약속드리지는 않습니다.</p>
+    <label class="fp-check fp-why-ok"><input type="checkbox" id="whyok"> <span>네 가지를 모두 읽었습니다</span></label>
+  </section>
+  <section class="fp-card">
+    <h2>이렇게 진행됩니다</h2>
+    <ol class="fp-steps">
+      <li><b>신청서 작성</b> — 아래 빈칸과 서약서를 채웁니다.</li>
+      <li><b>승인</b> — 신청서를 확인하는 대로 열어 드립니다. 보통 1~2일(주말·공휴일 제외) 걸립니다.</li>
+      <li><b>열림 안내</b> — 승인되면 적어 주신 휴대폰으로 알려 드립니다.</li>
+      <li><b>사용 시작</b> — 그때부터 내 홈페이지와 업무 도구를 씁니다.</li>
+    </ol>
+    <details><summary>검색에 잘 나오려면 무엇이 더 필요한가요? (글해줌)</summary><div>홈페이지는 검색엔진이 읽기 좋게 지은 「집」입니다. 검색 위쪽에 보이려면 내 홈페이지로 이어지는 글이 꾸준히 쌓여야 합니다. <a href="https://geulhaejum.kr" target="_blank" rel="noopener">글해줌</a>은 블로그·홈페이지 글과 카드뉴스를 대신 써서 올려 주는 소통마케팅센터의 서비스로, 홈페이지와 함께 쓰면 글 쌓는 일을 맡길 수 있습니다. 원하실 때만 따로 신청하는 서비스이며, 검색 순위를 약속드리지는 않습니다.</div></details>
+    <details><summary>내 홈페이지에는 무엇이 나가나요?</summary><div>이름, 활동 지역, 한 줄 소개, 소개 글, 사진, 전화·카카오톡 상담 단추, 그리고 글해줌이 올리는 제도 글이 나갑니다. <b>소속 회사와 고유번호는 홈페이지에 나가지 않습니다</b> — 등록된 분인지 저희가 확인하는 데만 씁니다.</div></details>
+  </section>
+
+  <div id="lockwrap">
+  <p class="fp-lockmsg" id="lockmsg">🔒 위 검은 칸의 <b>「네 가지를 모두 읽었습니다」</b>에 체크하면 아래 칸을 적을 수 있습니다.</p>
+  <fieldset class="fp-lock" id="lock" disabled>
+  <section class="fp-card">
+    <h2>1. 내 주소</h2>
+    <label for="id">영문 아이디 <small>명함·여권 영문 이름 그대로(예: leejunghoon). 같은 이름이 있으면 지역을 붙이세요(leejunghoon-seoul)</small></label>
+    <div class="fp-id"><span id="host"></span><input type="text" id="id" name="id" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" required><button class="fp-btn d s" id="idchk" type="button">중복 확인</button></div>
+    <p class="fp-hint" id="idmsg">아이디를 적으면 쓸 수 있는지 바로 알려 드립니다.</p>
+  </section>
+
+  <section class="fp-card">
+    <h2>2. 나를 소개하는 칸</h2>
+    <div class="fp-grid">
+      <div><label for="name">이름</label><input type="text" id="name" name="name" maxlength="20" required></div>
+      <div><label for="region">활동 지역 <small>예: 광주</small></label><input type="text" id="region" name="region" maxlength="20" required></div>
+      <div><label for="phone">휴대폰 <small>승인 안내를 받습니다</small></label><input type="tel" id="phone" name="phone" placeholder="010-0000-0000" maxlength="13" required></div>
+      <div><label for="email">메일 <small>기간·정리 안내를 받습니다</small></label><input type="email" id="email" name="email" maxlength="100" required></div>
+    </div>
+    <label for="years">경력 연수 <small>선택 — 숫자만. 적으면 첫 화면 이름 위에 「광주에서 12년」처럼 나갑니다</small></label>
+    <input type="text" id="years" name="years" inputmode="numeric" maxlength="2" placeholder="예: 12">
+    <label for="kakao">카카오톡 상담 주소 <small>오픈채팅이나 채널 주소(https://open.kakao.com/…)</small></label>
+    <input type="url" id="kakao" name="kakao" maxlength="120" placeholder="https://open.kakao.com/o/..." required>
+    <label for="tagline">한 줄 소개 <small>첫 화면 큰 글씨(5~60자)</small></label>
+    <input type="text" id="tagline" name="tagline" maxlength="60" placeholder="예: 가지급금·퇴직금·정관·승계, 회사의 돈 흐름을 숫자로 정리합니다" required>
+    <label for="intro">소개 글 <small>선택, 400자 안</small></label>
+    <textarea id="intro" name="intro" maxlength="400"></textarea>
+    <p class="fp-hint">한 줄 소개와 소개 글에는 <b>보험·상품 이야기와 소속 회사 이름을 적지 마세요.</b> 적는 순간 그 화면이 보험 광고가 되어 의무 표시와 심의가 붙습니다. 「세무 상담」「절세」처럼 세무사 업무로 읽히는 말도 쓰지 않습니다.</p>
+    <label for="photo">내 사진 <small>선택 — 없으면 기본 그림이 들어갑니다</small></label>
+    <input type="file" id="photo" accept="image/*">
+    <p class="fp-hint" id="photomsg"></p>
+  </section>
+
+  <section class="fp-card">
+    <h2>3. 본인 확인 칸</h2>
+    <p class="fp-hint">협회에 등록된 분만 신청하실 수 있습니다. 아래 세 칸은 <b>저희가 확인하는 데만 쓰고 홈페이지에는 나가지 않습니다.</b></p>
+    <div class="fp-grid">
+      <div><label for="agency">소속 회사(대리점)명</label><input type="text" id="agency" name="agency" maxlength="40" required></div>
+      <div><label for="agency_reg">대리점 등록번호</label><input type="text" id="agency_reg" name="agency_reg" maxlength="30" required></div>
+      <div><label for="reg">설계사 고유번호 <small>숫자 14자리</small></label><input type="text" id="reg" name="reg" inputmode="numeric" maxlength="16" pattern="[\s\-]*(\d[\s\-]*){14}" title="설계사 고유번호는 숫자 14자리입니다. 자릿수를 다시 확인해 주세요." required></div>
+    </div>
+    <p class="fp-hint">설계사 고유번호는 청약서·상품설명서·보험증권의 설계사 칸에 있는 번호입니다. <b>14자리를 한 자씩 다시 확인해 주세요. 번호가 사실과 다르면 통보 없이 홈페이지를 회수합니다.</b></p>
+    <p class="fp-hint" id="regmsg"></p>
+    <label class="fp-check"><input type="checkbox" id="regok"> <span>[필수] 위 번호는 내 설계사 고유번호가 맞고, 자릿수를 다시 확인했습니다</span></label>
+    <p class="fp-hint"><a href="https://eclean.knia.or.kr/eclean/recr010m" target="_blank" rel="noopener">내 번호가 맞는지 e-클린보험서비스에서 직접 조회해 보기 →</a></p>
+  </section>
+
+  <section class="fp-card">
+    <h2>4. 비밀번호</h2>
+    <p class="fp-hint">승인 상태를 보고, 열린 뒤 업무 도구와 관리 화면에 들어갈 때 씁니다.</p>
+    <div class="fp-grid">
+      <div><label for="password">비밀번호 <small>8자 이상</small></label><input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required></div>
+      <div><label for="password2">한 번 더</label><input type="password" id="password2" autocomplete="new-password" minlength="8" required></div>
+    </div>
+  </section>
+
+  <section class="fp-card">
+    <h2>5. 무료 이용 서약서</h2>
+    <p class="fp-hint">하나씩 읽고 체크해 주세요. 전문은 <a href="/terms" target="_blank" rel="noopener">약관·개인정보 안내</a>에 있습니다.</p>
+    <label class="fp-check"><input type="checkbox" id="c1"> <span>[필수] 개인정보 수집·이용에 동의합니다 <small>(홈페이지 제작·운영, 본인 확인·승인, 안내 연락)</small></span></label>
+    <label class="fp-check"><input type="checkbox" id="c2"> <span>[필수] 이용약관에 동의합니다 <small>(승인 뒤 열림 · 1년 뒤 유료 전환 가능, 30일 전 안내 · 90일 미접속 시 알림 후 정리)</small></span></label>
+    <label class="fp-check"><input type="checkbox" id="c4"> <span>[필수] 제작비를 받지 않는 조건으로, 내 홈페이지와 업무 도구에 소통마케팅센터가 정하는 안내·광고(소통마케팅센터 및 제휴사)가 실리는 데 동의합니다</span></label>
+    <label class="fp-check"><input type="checkbox" id="c5"> <span>[필수] 업무 도구가 내놓는 숫자와 문서는 참고용이며, 개별 회사의 세무·법률 판단과 신고·등기는 세무사·변호사 등 자격 전문가가 한다는 것을 확인했습니다</span></label>
+    <label class="fp-check"><input type="checkbox" id="c6"> <span>[필수] 내가 적은 소속·고유번호·소개 글은 사실이며, 홈페이지에 올라가는 글과 표현의 책임(소속 회사 내부 규정 확인 포함)은 나에게 있음을 확인합니다 <small>(사실과 다르면 통보 없이 홈페이지를 회수합니다)</small></span></label>
+    <label class="fp-check"><input type="checkbox" id="c3"> <span>[선택] 새 기능·영업 팁·교육·글해줌 등 소통마케팅센터 서비스 안내를 전화·문자·카카오톡·메일로 받겠습니다 <small>(동의하지 않아도 똑같이 쓰실 수 있습니다)</small></span></label>
+    <label for="sign">서명 <small>위 내용을 확인했다는 뜻으로, 2번에 적은 이름을 그대로 한 번 더 적어 주세요</small></label>
+    <input type="text" id="sign" maxlength="20" autocomplete="off" required>
+    <div class="fp-hp" aria-hidden="true"><label for="website">웹사이트</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+  </section>
+
+  <section class="fp-card fp-hide" id="vsec">
+    <h2>6. 안내 영상 보기</h2>
+    <p class="fp-hint">무료 조건, 승인 절차, 업무 도구 기능, 검색에 잘 나오게 하는 법을 담았습니다. <b>끝까지 보시면 「신청하기」 단추가 켜집니다.</b> 앞으로 건너뛰면 본 데까지로 돌아갑니다.</p>
+    <div class="fp-video"><div id="player"></div></div>
+    <p class="fp-hint" id="vmsg"></p>
+  </section>
+
+  <div id="msg"></div>
+  <p style="text-align:center"><button class="fp-btn y" id="go" type="submit">신청하기</button></p>
+  </fieldset>
+  </div>
+</form>
+<section class="fp-card fp-hide" id="done">
+  <h2>신청이 접수되었습니다</h2>
+  <p>신청서를 확인하는 대로 홈페이지를 열어 드립니다. 보통 1~2일(주말·공휴일 제외) 걸리고, 열리면 적어 주신 휴대폰으로 알려 드립니다.</p>
+  <p>열릴 주소: <b id="home"></b></p>
+  <p>승인 상태 보기: <a id="adm" href="#"></a> (방금 정한 비밀번호로 들어갑니다)</p>
+  <p class="fp-hint">기다리는 동안 — 검색 위쪽에 보이려면 글이 꾸준히 쌓여야 합니다. 글 쌓는 일을 맡기고 싶으시면 <a href="https://geulhaejum.kr" target="_blank" rel="noopener">글해줌</a>을 살펴보세요.</p>
+</section>
+</main>
+<p class="fp-foot">홈페이지 제작 <a href="https://sotongmk.com" rel="noopener">소통마케팅센터</a></p>
+<script src="/apply.js"></script>
+</body>
+</html>
