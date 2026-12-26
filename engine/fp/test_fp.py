@@ -54,7 +54,7 @@ def check(name, ok, extra=""):
 def person(i, **kw):
     d = {"id": i, "name": "최수진", "region": "제천", "phone": "010-1234-5678", "email": f"{i}@example.com",
          "kakao": "https://open.kakao.com/o/abcDEF12", "tagline": "제천에서 보험금 청구부터 보장 정리까지 돕습니다",
-         "intro": "편하게 물어보세요.", "agency": "가나보험대리점", "agency_reg": "제2020-01234호", "reg": "2020123456",
+         "intro": "편하게 물어보세요.", "agency": "가나보험대리점", "agency_reg": "제2020-01234호", "reg": "20201234567890",
          "review": "", "review_valid": "", "password": "pass-word-1", "c1": True, "c2": True, "c3": True,
          "c4": True, "c5": True, "c6": True}
     d.update(kw)
@@ -92,6 +92,10 @@ s, t, *_ = req("/api/apply", person(B, reg=""))
 check("고유번호 비면 막힘", s == 400 and "고유번호" in t, t)
 s, t, *_ = req("/api/apply", person(B, reg="제2020-가나"))
 check("고유번호는 숫자만", s == 400 and "고유번호" in t, t)
+s, t, *_ = req("/api/apply", person(B, reg="2020123456789"))
+check("고유번호 13자리는 막힘", s == 400 and "14자리" in t, t)
+s, t, *_ = req("/api/apply", person(B, reg="202012345678901"))
+check("고유번호 15자리는 막힘", s == 400 and "14자리" in t, t)
 s, t, *_ = req("/api/apply", person(B, name="김민호", phone="01099998888", photo="data:image/jpeg;base64,/9j/4AAQ"))
 check("신청 B", s == 200, t)
 
@@ -136,7 +140,7 @@ s, t, h, _ = req(f"/{A}")
 check("끝 / 없으면 붙여서 넘김", s == 301 and (h.get("Location") or "").endswith(f"/{A}/"), (s, h.get("Location")))
 s, t, h, _ = req(f"/{A}/")
 check("A 홈페이지 열림·이름 채움", s == 200 and "최수진" in t and "⟦" not in t, s)
-check("A 연락처·등록번호 채움", "010-1234-5678" in t and "2020123456" in t and "가나보험대리점" in t)
+check("A 연락처·등록번호 채움", "010-1234-5678" in t and "20201234567890" in t and "가나보험대리점" in t)
 check("바닥에 소통FP 안내 띠(무료 조건)", "<b>소통FP</b>" in t and "나도 만들기" in t)
 check("10명 안 되면 사용자 수는 안 보임", "명 사용 중" not in t or "pages.dev" not in BASE and "127.0.0.1" not in BASE)
 check("검색 확인 전엔 noindex", 'content="noindex' in t and "noindex" in (h.get("X-Robots-Tag") or ""))
@@ -221,7 +225,7 @@ check("확인 뒤 noindex 풀림(실주소)", 'content="noindex' not in t or "pa
 # 엑셀 일괄
 rows = [{"id": C, "name": "박지점", "region": "서울", "phone": "010-2222-3333", "email": f"{C}@example.com",
          "kakao": "https://pf.kakao.com/_abc", "tagline": "서울 보험 상담을 돕는 설계사", "agency": "다라대리점",
-         "agency_reg": "제2021-1호", "reg": "2021000001"},
+         "agency_reg": "제2021-1호", "reg": "20210000010001"},
         {"id": "Bad ID", "name": "x"}]
 s, t, *_ = req("/api/sa/import", {"rows": rows, "dry": True}, cookie=SA)
 R = json.loads(t)["results"]

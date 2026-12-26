@@ -64,7 +64,7 @@
     <div class="fp-grid">
       <div><label for="agency">소속 보험대리점명</label><input type="text" id="agency" name="agency" maxlength="40" required></div>
       <div><label for="agency_reg">대리점 등록번호</label><input type="text" id="agency_reg" name="agency_reg" maxlength="30" required></div>
-      <div><label for="reg">설계사 고유번호 <small>숫자만, 보통 14자리</small></label><input type="text" id="reg" name="reg" inputmode="numeric" maxlength="16" required></div>
+      <div><label for="reg">설계사 고유번호 <small>숫자 14자리</small></label><input type="text" id="reg" name="reg" inputmode="numeric" maxlength="16" pattern="[\s\-]*(\d[\s\-]*){14}" title="설계사 고유번호는 숫자 14자리입니다. 자릿수를 다시 확인해 주세요." required></div>
     </div>
     <p class="fp-hint">설계사 고유번호는 청약서·상품설명서·보험증권의 설계사 칸에 있는 번호입니다(e-클린보험서비스 「보험설계사 정보조회」에 넣는 번호). 번호가 조회되지 않으면 승인되지 않습니다.</p>
     <div class="fp-grid">
