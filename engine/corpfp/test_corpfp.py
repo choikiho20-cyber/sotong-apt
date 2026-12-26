@@ -431,8 +431,9 @@ check("삭제하면 없는 주소", s == 404, s)
 # 지운 아이디를 다른 사람이 다시 쓰는 경우 — 옛 사람의 글해줌 연결 코드가 새 사람 홈페이지에 통하면 안 된다(신청 횟수를 안 쓰게 일괄 등록으로 만든다)
 s, t, *_ = req("/api/sa/import", {"rows": [{**rows[0], "id": A, "email": f"{A}@example.com"}]}, cookie=SA)
 check("같은 아이디로 다시 만들기", s == 200 and json.loads(t)["results"][0].get("ok"), t[:160])
-s, *_ = req("/api/posts/check", auth="Bearer " + NEW)
-check("★ 지운 사람의 연결 코드는 새 사람에게 안 통함", s == 401, s)
+# 처음 코드(CODE)를 꼭 같이 본다 — 지우면 회차가 0 으로 돌아가 다시 통하는 쪽은 「처음 코드」다. 새로 만든 코드(NEW)만 보면 고치기 전 코드도 통과한다(12/27 소통FP 세션이 짚음)
+got = [req("/api/posts/check", auth="Bearer " + c)[0] for c in (CODE, NEW)]
+check("★ 지운 사람의 연결 코드(처음 것·새로 만든 것)는 새 사람에게 안 통함", got == [401, 401], got)
 req("/api/sa/act", {"id": A, "act": "delete"}, cookie=SA)
 
 print(f"\n{'통과' if not fails else '실패 ' + str(len(fails)) + '건: ' + ', '.join(fails)}")
