@@ -397,7 +397,7 @@ _TFEAT_ART = ('<svg class="tfeat-art" viewBox="0 0 240 180" aria-hidden="true">'
 # 관리 화면(/admin) 들어가기도 이 문과 같은 글해줌 로그인이다(11/21 대표님 "원래 쓰던 비밀번호로") — 비밀값 GH_APP_ID·GH_APP_KEY(deploy.py admin)로
 # 그 저장소 1시간 열쇠를 발급한다. 아래 admin() 주석.
 # 일꾼 원본은 engine/tools_gate.js (법인·보험 단지 공용, 12/2). 세대 값은 아래 worker_js() 가 채운다.
-TRIAL_TEXT = {"what": "기업 보고서 PDF를 <b>2건까지</b> 직접 넣어 보실 수 있습니다. 넣은 보고서는 이 기기 안에서만 처리되고 서버로 가지 않습니다.",
+TRIAL_TEXT = {"what": "기업 보고서 PDF를 <b>2건까지</b> 직접 넣어 보실 수 있습니다. 넣을 보고서가 없으면 들어 있는 견본 회사로 먼저 보실 수 있습니다. 넣은 보고서는 이 기기 안에서만 처리되고 서버로 가지 않습니다.",
               "note": "저장한 PPT에는 장마다 「체험판」 표시가 들어가 실제 고객 미팅에는 쓸 수 없습니다.", "privacy": "https://sotong-corp.pages.dev/privacy"}
 
 
