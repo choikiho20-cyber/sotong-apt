@@ -432,9 +432,15 @@ def img_wh(src):
 
 
 # ---------- 렌더 ----------
+# 12/26 스타일 파일 주소에 내용 지문을 붙인다. sotongfp.com 은 스타일을 손님 브라우저에 4시간 붙잡아 두어서,
+# 화면(HTML)만 새것이고 스타일은 옛것인 채로 깨져 보였다. 스타일을 고치면 주소가 바뀌어 곧바로 새것을 받는다.
+CSS_VER = hashlib.md5((ENGINE / "assets" / "style.css").read_bytes()).hexdigest()[:8]
+
+
 def render(template, mapping):
     for k, v in mapping.items():
         template = template.replace("{{" + k + "}}", str(v))
+    template = template.replace('assets/style.css"', f'assets/style.css?v={CSS_VER}"')
     leftover = re.findall(r"{{\w+}}", template)
     if leftover:
         sys.exit(f"치환 안 된 자리표시자: {leftover}")
@@ -820,6 +826,15 @@ def main():
         ],
     }, ensure_ascii=False)
 
+    # 12/26 첫 화면 아래 띠: 원칙 제목 세 줄(신조) + 보험사 이름이 흐르는 줄. 이름을 두 번 넣어야 끊김 없이 돈다.
+    ins_all = insurers["life"] + insurers["general"]
+    ins_names = "".join(f"<span>{i['name']}</span>" for i in ins_all)
+    creed = "".join(f"<li>{p['title']}</li>" for p in cfg.get("principles", [])[:3])
+    pledge_band = (
+        '<div class="pledge">' + (f'<ul class="creed">{creed}</ul>' if creed else "")
+        + f'<a class="co-band" href="#claim"><span class="co-label">보험사 {len(ins_all)}곳 청구 페이지 바로가기</span>'
+        f'<span class="co-view" aria-hidden="true"><span class="co-track">{ins_names}{ins_names}</span></span></a></div>')
+
     index = render(tpl("index.html"), {
         **common,
         "disclosure": common["disclosure"].replace("{{root}}", ""),
@@ -840,6 +855,7 @@ def main():
         "verify_badges": verify_badges,
         "principle_items": principle_items,
         "after_block": after_block,
+        "pledge_band": pledge_band,
         "process_steps": process_steps,
         "faq_items": faq_items,
         "jsonld": jsonld,
