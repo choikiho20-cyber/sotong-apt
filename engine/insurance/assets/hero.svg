@@ -1,8 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 760" role="img" aria-label="인물 사진 자리">
-  <rect width="600" height="760" fill="#2c352f"/>
-  <g fill="#465248">
-    <circle cx="300" cy="290" r="110"/>
-    <path d="M120 760 C120 560 200 470 300 470 C400 470 480 560 480 760 Z"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2740"/><stop offset="1" stop-color="#0b1120"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".32" r=".6"><stop offset="0" stop-color="#d4af37" stop-opacity=".28"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1dd96"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#a8862a"/></linearGradient>
+  </defs>
+  <rect width="600" height="760" fill="url(#bg)"/>
+  <rect width="600" height="760" fill="url(#glow)"/>
+  <g fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round" opacity=".9">
+    <circle cx="300" cy="268" r="92"/>
+    <path d="M104 760 C104 570 190 452 300 452 C410 452 496 570 496 760"/>
   </g>
-  <text x="300" y="720" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#67716b">인물 사진 (hero.jpg로 교체)</text>
 </svg>

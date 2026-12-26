@@ -595,7 +595,7 @@ def main():
         "name": cfg["name"],
         "region": cfg["region"],
         "region_official": cfg.get("region_official", cfg["region"]),
-        "eyebrow": cfg.get("eyebrow") or f"{cfg['region']} 보험설계사",
+        "eyebrow": cfg.get("eyebrow") or f"{cfg['region']} · 곁에 두고 물어보는 사람",   # 바로 아래 이름 위에 「보험설계사」가 또 나와서 겹쳤다(12/26)
         "years": cfg["years"],
         "tagline": cfg["tagline"],
         "phone": cfg["phone"],

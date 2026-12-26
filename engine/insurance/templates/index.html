@@ -282,6 +282,19 @@
   addEventListener('load', () => { go(); setTimeout(go, 400); });
 })();
 
+// 첫 화면 이름이 길면(네 글자 이상·좁은 폰) 화면 폭에 맞게 줄인다 — 한 틀을 여러 설계사가 쓰므로 글자 수를 알 수 없다(12/26)
+(function () {
+  const n = document.querySelector('.hero h1.name');
+  if (!n) return;
+  const fit = () => {
+    n.style.fontSize = '';
+    const over = n.scrollWidth / n.clientWidth;
+    if (over > 1) n.style.fontSize = parseFloat(getComputedStyle(n).fontSize) / over * .97 + 'px';
+  };
+  fit(); addEventListener('resize', fit);
+  if (document.fonts) document.fonts.ready.then(fit);
+})();
+
 // 스크롤 등장: 같은 묶음 안에서는 순서대로 0.08초씩 늦게(스태거). 움직임 줄이기 설정이면 CSS가 끈다.
 (function () {
   const io = new IntersectionObserver(es => es.forEach(e => {
