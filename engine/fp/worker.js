@@ -18,8 +18,9 @@ const RESERVED = new Set(['apply', 'super-admin', 'api', 't', 'assets', 'tools',
   'terms', 'fp-notice', 'sotong', 'sotongfp', 'support', 'contact']);   // site/ 의 화면 이름은 전부 여기 있어야 한다(build_fp.py 가 검사)
 const ID_RE = /^[a-z][a-z0-9-]{2,29}$/;
 const SAFE = /^[^<>"'`\\&\u0000-\u001f]*$/;   // 화면·속성·구조화 데이터 어디에 들어가도 안전한 글자만
-const ROOT_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
-  "font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; " +
+// cloudflareinsights 두 주소: Cloudflare 가 화면마다 끼워 넣는 방문 통계. 막혀 있어 첫 화면·신청서 방문이 안 세어졌다(12/27)
+const ROOT_CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+  "font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; " +
   "base-uri 'none'; form-action 'self'; object-src 'none'";
 // 신청서만: 안내 영상(유튜브)을 끝까지 봤는지 알아야 해서 플레이어 스크립트·틀을 연다
 const APPLY_CSP = ROOT_CSP.replace("script-src 'self'", "script-src 'self' https://www.youtube.com")
