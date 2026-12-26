@@ -57,7 +57,7 @@ GET https://sotongfp.com/api/posts/check   + 같은 Authorization   → {"ok":tr
 - **아직 없음**: 금융위·금감원 보도자료(12/26 금융위 RSS 「점검 중」 503, 금감원 주소 못 찾음) — 감독규정 개정 내용 풀이는 이것이 붙어야 된다.
 
 ## 아직 안 한 것 (다음 단계)
-1. **도메인** ~~구매·연결~~ 12/23 끝: sotongfp.com 을 Cloudflare 에서 사서(1년, 자동 갱신) Pages 「사용자 지정 도메인」에 붙임. 실주소 자체검사는 `test_fp.py https://sotongfp.com`. 남은 것 = 서치콘솔·서치어드바이저 도메인 등록, `www.sotongfp.com`(지금 안 열림 — 붙이려면 사용자 지정 도메인에 하나 더 + 맨주소로 넘기기). pages.dev 에선 일부러 전부 noindex.
+1. **도메인** ~~구매·연결~~ 12/23 끝: sotongfp.com 을 Cloudflare 에서 사서(1년, 자동 갱신) Pages 「사용자 지정 도메인」에 붙임. 실주소 자체검사는 `test_fp.py https://sotongfp.com`. 남은 것 = 서치콘솔·서치어드바이저 도메인 등록, `www.sotongfp.com`(지금 안 열림 — 12/26 일꾼 맨 앞에 맨주소로 301 넘기기는 넣어 둠, Pages 사용자 지정 도메인에 `www.sotongfp.com` 을 하나 더 붙이면 바로 동작. 실주소 확인은 그 뒤에). 첫 화면·`/apply` canonical 은 12/26 넣음(`test_fp.py` 가 확인). pages.dev 에선 일부러 전부 noindex.
 2. **글해줌 연결**: 받는 쪽(여기)은 12/25 끝 — 위 「글해줌 글 받기」. 남은 것 = 글해줌 쪽 발행기(`publish_to_fp`)와 매장 설정에 「소통FP 연결 코드」 칸(글해줌 담당 세션에 요청함), 글 사진.
 3. **AI 창구**(`/<아이디>/tools/api/*`) 12/26 열림: `build_fp.py` 가 보험 세대 일꾼(`_build/unit/dist/_worker.js`)을 함수 하나로 감싸 `UNIT_API` 로 넣고, 소통FP 일꾼은 로그인한 본인의 요청만 넘긴다. **본인 구글 키(`x-gemini-key`)가 있어야만** 돌고 env 는 넘기지 않는다(우리 비밀값·DB·비용 없음). 상품 서랍(`drawer`)·방문 기록(`track`)은 세대별 DB 표라 501. 실제 키로 끝까지 돌려 보는 확인은 아직(가짜 키로 구글 거절까지만 확인).
 4. **견본·대표님 홈페이지 옮기기**(boheom-sample, boheom-jecheon-choi) — 지금은 따로 지은 세대 그대로 둠.

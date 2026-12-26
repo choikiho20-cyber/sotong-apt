@@ -583,6 +583,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname;
+    if (url.hostname === 'www.sotongfp.com') return Response.redirect(`https://sotongfp.com${path}${url.search}`, 301);   // www 는 맨주소 하나로(색인 주소가 둘로 갈리지 않게)
     try {
       if (path === '/robots.txt') return robots(url);
       if (path === '/sitemap.xml') return await sitemap(env, url);
