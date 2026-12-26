@@ -56,7 +56,7 @@ const FIELDS = {   // [필수, 최대 길이, 모양, 안내]
 };
 const ALL = Object.keys(FIELDS);
 const MUST = ['c1', 'c2', 'c4', 'c5', 'c6'];   // 필수 서약: 개인정보 · 약관(승인제·기간) · 광고 게재 · AI 키와 비용 · 게시 책임. c3 = 소식 수신(선택)
-const EDITABLE = ['region', 'phone', 'kakao', 'tagline', 'intro', 'review', 'review_valid'];
+const EDITABLE = ['region', 'phone', 'kakao', 'tagline', 'intro', 'review', 'review_valid', 'agency', 'agency_reg'];   // 12/26 소속도 본인이 바꾼다(회사를 옮겨도 홈페이지는 이어진다)
 function clean(input, keys, partial = false) {
   const out = {}, errs = [];
   for (const k of keys) {
@@ -474,8 +474,11 @@ async function mine(env, req, p, sub) {
     }
     if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
     const keys = Object.keys(out);
-    if (keys.length) await env.DB.prepare(`UPDATE planners SET ${keys.map(k => k + '=?').join(',')} WHERE id=?`).bind(...keys.map(k => out[k]), p.id).run();
-    if (!b.new_password) return json({ ok: true });
+    // 소속·대리점 등록번호가 바뀌면 검색 공개를 「확인 대기」로 돌리고 운영자에게 알린다 — 확인한 것은 옛 소속이었다
+    const moved = ['agency', 'agency_reg'].some(k => k in out && out[k] !== p[k]);
+    if (keys.length) await env.DB.prepare(`UPDATE planners SET ${keys.map(k => k + '=?').join(',')}${moved ? ',verified_at=NULL' : ''} WHERE id=?`).bind(...keys.map(k => out[k]), p.id).run();
+    if (moved && !p.email.endsWith('@example.com')) await tg(env, `🔁 소통FP 소속 변경 — 확인 대기\n${p.name} (${p.id})\n${p.agency} → ${out.agency ?? p.agency}\n조회·확인: ${new URL(req.url).origin}/super-admin`);
+    if (!b.new_password) return json({ ok: true, reverify: moved });
     const pw = await hashPw(env, String(b.new_password));
     await env.DB.prepare('UPDATE planners SET pw=? WHERE id=?').bind(pw, p.id).run();
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, pw)) });   // 이 기기만 새 쿠키

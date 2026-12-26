@@ -219,6 +219,16 @@ s, t, *_ = req("/sitemap.xml")
 check("확인하면 사이트맵에 들어감", f"/{A}/" in t and f"/{B}/" not in t, t[:200])
 s, t, h, _ = req(f"/{A}/")
 check("확인 뒤 noindex 풀림(실주소)", 'content="noindex' not in t or "pages.dev" in BASE)
+# 12/26 소속 바꾸기 — 회사를 옮겨도 주소·글은 그대로, 검색 공개만 다시 확인
+s, t, *_ = req(f"/{A}/api/me", {"agency": "가나보험대리점 제천지점"}, cookie=CA)
+check("소속 바꾸기 저장·다시 확인 표시", s == 200 and json.loads(t).get("reverify") is True, t[:120])
+s, t, *_ = req(f"/{A}/")
+check("바꾼 소속이 홈페이지에 바로·검색은 멈춤", "가나보험대리점 제천지점" in t and 'content="noindex' in t)
+s, t, *_ = req("/sitemap.xml")
+check("소속을 바꾸면 사이트맵에서 빠짐(확인 대기)", f"/{A}/" not in t, t[:200])
+s, t, *_ = req(f"/{A}/api/me", {"agency": "가나보험대리점 제천지점", "tagline": "바뀐 한 줄 소개입니다 제천"}, cookie=CA)
+check("소속이 그대로면 다시 확인 없음", s == 200 and json.loads(t).get("reverify") is False, t[:120])
+req("/api/sa/act", {"id": A, "act": "verify"}, cookie=SA)   # 아래 검사를 위해 다시 공개
 
 # 엑셀 일괄
 rows = [{"id": C, "name": "박지점", "region": "서울", "phone": "010-2222-3333", "email": f"{C}@example.com",

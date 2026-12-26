@@ -6,7 +6,8 @@ const api = (sub, body) => fetch(`/${ID}/api/${sub}`, body ? { method: 'POST', h
 const msg = (t, ok) => { $('msg').innerHTML = ''; if (!t) return; const d = document.createElement('p'); d.className = 'fp-msg ' + (ok ? 'ok' : 'err'); d.textContent = t; $('msg').append(d); };
 const show = id => ['login', 'consent', 'main'].forEach(k => $(k).classList.toggle('fp-hide', k !== id));
 const day = s => s ? s.slice(0, 10) : '';
-const EDIT = ['region', 'phone', 'kakao', 'tagline', 'intro', 'review', 'review_valid'];
+const EDIT = ['region', 'phone', 'kakao', 'tagline', 'intro', 'review', 'review_valid', 'agency', 'agency_reg'];   // worker.js EDITABLE 과 같아야 한다
+let ME = null;
 $('who').textContent = `/${ID}`;
 $('tools').href = `/${ID}/tools/`;
 $('home').href = `/${ID}/`;
@@ -30,6 +31,7 @@ async function load() {
   $('state').textContent = (lines[me.state] || lines.open) + (me.state === 'pending' ? '' : me.verified_at ? ' 검색엔진에 공개되어 있습니다.' : ' 검색 공개는 등록번호 확인 뒤에 됩니다.');
   $('home').classList.toggle('fp-hide', me.state === 'pending');
   $('tools').classList.toggle('fp-hide', me.state !== 'open');
+  ME = me;
   for (const k of EDIT) $(k).value = me[k] || '';
   if (new URLSearchParams(location.search).get('next') === 'tools' && me.state === 'open') location.href = `/${ID}/tools/`;
   loadPosts();
@@ -83,9 +85,12 @@ $('ef').addEventListener('submit', async e => {
   e.preventDefault();
   const body = Object.fromEntries(EDIT.map(k => [k, $(k).value]));
   if ($('new_password').value) { body.new_password = $('new_password').value; body.password = $('cur_password').value; }
+  const moved = ME && ['agency', 'agency_reg'].some(k => body[k].trim() !== (ME[k] || ''));   // 회사를 옮긴 경우 — 검색 공개가 「확인 대기」로 돌아간다
+  if (moved && ME.verified_at && !confirm('소속을 바꾸면 검색 공개가 잠시 멈추고, 소통마케팅센터가 다시 확인한 뒤 이어집니다.\n주소와 쌓인 글은 그대로입니다. 바꿀까요?')) return;
   const r = await api('me', body);
-  msg(r.ok ? (body.new_password ? '저장했습니다. 다른 기기에서는 새 비밀번호로 다시 들어가야 합니다.' : '저장했습니다. 홈페이지에 바로 반영됩니다.') : r.error, r.ok);
+  msg(r.ok ? (r.reverify ? '저장했습니다. 소속이 바뀌어, 검색 공개는 다시 확인한 뒤 이어집니다.' : body.new_password ? '저장했습니다. 다른 기기에서는 새 비밀번호로 다시 들어가야 합니다.' : '저장했습니다. 홈페이지에 바로 반영됩니다.') : r.error, r.ok);
   if (r.ok) $('new_password').value = $('cur_password').value = '';
+  if (r.ok && r.reverify) { const m = $('msg').innerHTML; await load(); $('msg').innerHTML = m; }   // 상태 줄을 새로 읽는다(안내 글은 남긴다)
 });
 $('out').addEventListener('click', async () => { await api('logout', {}); show('login'); });
 load();
