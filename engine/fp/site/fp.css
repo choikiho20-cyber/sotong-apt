@@ -18,7 +18,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 label small{font-weight:400;color:#666}
 input[type=text],input[type=tel],input[type=email],input[type=password],input[type=url],input[type=number],textarea,select{width:100%;padding:11px 12px;border:1px solid #ccc;border-radius:10px;font:15px Pretendard,sans-serif;background:#fff}
 textarea{min-height:90px;resize:vertical}
-.fp-id{display:flex;align-items:center;gap:4px}.fp-id span{color:#555;white-space:nowrap;font-size:13px}.fp-id input{flex:1;min-width:0}
+.fp-id{display:flex;align-items:center;gap:4px}.fp-id span{color:#555;white-space:nowrap;font-size:13px}.fp-id input{flex:1;min-width:0}.fp-id .fp-btn{margin:0 0 0 4px;padding:12px 14px;font-size:14px;white-space:nowrap}
 .fp-hint{font-size:13px;color:#666;margin:4px 0 0}
 .fp-ok{color:#0a7d34}.fp-bad{color:#c62828}
 details{border:1px solid #e5e5e0;border-radius:10px;padding:10px 12px;margin:8px 0;background:#fafaf8}

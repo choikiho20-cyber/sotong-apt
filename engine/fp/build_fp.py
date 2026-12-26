@@ -15,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -165,8 +166,16 @@ def main():
         shutil.rmtree(OUT)
     shutil.copytree(dist, OUT / "t", ignore=shutil.ignore_patterns(
         "_worker.js", "_headers", "admin.html", "admin-data.json", "robots.txt", "sitemap.xml", "[0-9a-f]" * 32 + ".txt"))
+    # 12/27 화면이 부르는 자기 스타일·스크립트 주소(/fp.css, /apply.js …)에 내용 지문을 붙인다. sotongfp.com 은 이 파일들을
+    # 손님 브라우저에 4시간 붙잡아 두어, 화면만 새것이고 스크립트는 옛것이라 새 단추가 먹지 않는 일이 생긴다.
+    # ponytail: worker.js 가 직접 적는 /fp.css · /fp-notice.js 두 곳은 그대로(일꾼 한 파일) — 그쪽 화면이 깨지면 같은 식으로.
+    ver = {f.name: zlib.crc32(f.read_bytes()) for f in (HERE / "site").iterdir() if f.suffix in (".js", ".css")}
     for f in (HERE / "site").iterdir():
-        shutil.copy2(f, OUT / f.name)
+        if f.suffix == ".html":
+            (OUT / f.name).write_text(re.sub(r'(src|href)="/([\w.-]+\.(?:js|css))"', lambda m: f'{m[1]}="/{m[2]}?v={ver[m[2]]:08x}"',
+                                             f.read_text(encoding="utf-8")), encoding="utf-8", newline="")
+        else:
+            shutil.copy2(f, OUT / f.name)
     worker = (HERE / "worker.js").read_text(encoding="utf-8")
     reserved = worker.split("const RESERVED", 1)[1].split("]);", 1)[0]
     loose = [f.stem for f in (HERE / "site").glob("*.html") if f"'{f.stem}'" not in reserved]

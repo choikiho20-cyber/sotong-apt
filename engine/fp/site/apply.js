@@ -26,17 +26,22 @@ if (VIDEO) {
   };
 }
 
+// 아이디 중복 확인: 치는 동안 저절로(0.35초 뒤), 「중복 확인」 단추로는 바로. 신청할 때 서버가 한 번 더 본다.
+const checkId = async () => {
+  const v = $('id').value, say = (cls, t) => { $('idmsg').className = 'fp-hint ' + cls; $('idmsg').textContent = t; };
+  if (!v) return say('fp-bad', '영문 아이디를 먼저 적어 주세요.');
+  const r = await fetch('/api/check-id?id=' + encodeURIComponent(v)).then(r => r.json()).catch(() => null);
+  if ($('id').value !== v) return;   // 답이 오는 사이 글자가 바뀌었으면 버린다
+  if (!r) return say('fp-bad', '확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
+  say(r.ok ? 'fp-ok' : 'fp-bad', r.ok ? `쓸 수 있습니다 → ${location.host}/${v}` : r.why);
+};
 $('id').addEventListener('input', () => {
   const el = $('id');
   el.value = el.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
   clearTimeout(timer);
-  timer = setTimeout(async () => {
-    if (!el.value) return ($('idmsg').textContent = '');
-    const r = await fetch('/api/check-id?id=' + encodeURIComponent(el.value)).then(r => r.json()).catch(() => null);
-    $('idmsg').className = 'fp-hint ' + (r && r.ok ? 'fp-ok' : 'fp-bad');
-    $('idmsg').textContent = r ? (r.ok ? `쓸 수 있습니다 → ${location.host}/${el.value}` : r.why) : '';
-  }, 350);
+  timer = setTimeout(checkId, 350);
 });
+$('idchk').addEventListener('click', () => { clearTimeout(timer); checkId(); });
 
 // 고유번호: 친 숫자를 4자리씩 끊어 되보여 주고(빠진 자리가 보이게), 번호를 고치면 확인 칸을 다시 받는다.
 // ponytail: 확인 칸(regok)은 브라우저에서만 받는다 — 14자리와 사실 책임(c6)은 서버가 본다. 목적은 번호 앞에서 한 번 멈추게 하는 것.
