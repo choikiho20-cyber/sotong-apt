@@ -11,22 +11,26 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
-.tools { max-width: 680px; margin: 0 auto; padding: 48px 24px 80px; }
-.tools h1 { font-family: var(--serif); font-size: 26px; margin-bottom: 6px; }
-.tools .note { color: var(--stone); font-size: 14px; margin-bottom: 28px; }
+/* 12/26 리모델링: 홈페이지와 한 벌 — 아이보리 바탕, 흰 상자 대신 선, 칸마다 번호 꼬리표, 색은 남색·금색 하나(칸마다 다른 색 없음) */
+body { background: var(--cool); }
+.tools { max-width: 760px; margin: 0 auto; padding: 40px 20px 96px; counter-reset: tsec; }
+.tools h1 { font-size: clamp(32px, 8.4vw, 46px); font-weight: 800; line-height: 1.2; letter-spacing: -.05em; margin-bottom: 10px; }
+.tools h1::before { content: "본인 전용"; display: block; margin-bottom: 12px; padding-left: 34px; font-size: 14px; font-weight: 700; line-height: 1.4; letter-spacing: .02em; color: var(--gold-text); background: linear-gradient(var(--gold), var(--gold)) left center / 24px 1.5px no-repeat; }
+.tools .note { color: var(--slate); font-size: 14.5px; margin-bottom: 26px; max-width: 60ch; }
 .tools h2 { font-size: 14px; font-weight: 700; letter-spacing: .1em; color: var(--pine); margin: 28px 0 10px; border-top: 1px solid var(--line); padding-top: 18px; }
 .tool-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.tool-links a { text-decoration: none; font-size: 15px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; background: #fff; }
-.tool-links a:hover { border-color: var(--pine); color: var(--pine); }
+.tool-links a { text-decoration: none; font-size: 15px; font-weight: 700; line-height: 1.5; border-radius: 14px; padding: 13px 18px; background: #fff; box-shadow: 0 0 0 1px var(--line); transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
+.tool-links a:hover { background: var(--navy); color: #fff; box-shadow: 0 12px 26px -14px rgba(11, 17, 32, .8); }
 /* 11/23 업무 도구 칸: 업무마다 색 하나 + 움직이는 그림. 열릴 때 차례로 떠오르고, 칸에 마우스를 올리면 그림이 한 번 더 움직인다 */
-.tools .tsec { --c: #5b6b7f; --tint: #f3f5f7; margin: 14px 0; padding: 18px 18px 16px; border: 1px solid var(--line); border-left: 5px solid var(--c); border-radius: 14px; background: #fff;
+/* 12/26: 색 띠 달린 흰 상자 13개 → 선으로 나눈 번호 목록. t-teal 같은 색 이름은 마크업에 남아 있지만 이제 쓰지 않는다 */
+.tools .tsec { counter-increment: tsec; padding: 26px 0; border-top: 1px solid var(--line); scroll-margin-top: 12px;
   animation: tsec-in .5s var(--d, 0ms) both cubic-bezier(.2,.7,.2,1); }
-.tsec.t-teal { --c: #0e9fb1; --tint: #e8f7f9; } .tsec.t-indigo { --c: #4f5bd5; --tint: #eef0fc; } .tsec.t-orange { --c: #e2742a; --tint: #fdf1e8; }
-.tsec.t-pink { --c: #d6457a; --tint: #fcedf3; } .tsec.t-blue { --c: #2563eb; --tint: #eef3fe; } .tsec.t-slate { --c: #5b6b7f; --tint: #f1f4f7; } .tsec.t-green { --c: #3e9a64; --tint: #ecf6f0; }
-.tools .tsec h2 { margin: 0; padding: 0; border: 0; font-size: 17px; letter-spacing: 0; color: var(--ink); }
-.tsec-hd { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-.tsec-hd p { margin: 2px 0 0; font-size: 13.5px; color: var(--stone); }
-.tico { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--tint); color: var(--c); }
+.tools .tsec:first-of-type { margin-top: 34px; border-top: 1.5px solid var(--navy); }
+.tools .tsec h2 { display: inline-block; margin: 0 8px 0 0; padding: 0; border: 0; font-size: 20px; font-weight: 800; line-height: 1.4; letter-spacing: -.03em; color: var(--ink); }
+.tools .tsec h2::before { content: counter(tsec, decimal-leading-zero); margin-right: 10px; font-size: 13px; font-weight: 800; letter-spacing: .04em; color: var(--gold-text); font-variant-numeric: tabular-nums; vertical-align: 2px; }
+.tsec-hd { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.tsec-hd p { margin: 3px 0 0; font-size: 14px; line-height: 1.55; color: var(--slate); }
+.tico { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--navy); color: var(--gold); }
 .tico svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .tico .i-play { fill: currentColor; transform-origin: 12px 11.5px; animation: i-pulse 1.6s ease-in-out 2; }
 .tico .i-pen { transform-origin: 14px 18px; animation: i-write 1.4s ease-in-out 2; }
@@ -36,13 +40,10 @@
 .tico .i-scan { animation: i-scan 1.6s ease-in-out 2; }
 .tico .i-page { animation: i-pulse 1.6s ease-in-out 2; transform-origin: 12px 8.5px; }
 .tsec:hover .tico *, .tsec:focus-within .tico * { animation-iteration-count: infinite; }
-.tsec .tool-links a, .tsec .lp-row > a { border-color: color-mix(in srgb, var(--c) 35%, var(--line)); }
-.tsec .tool-links a::after, .tsec .lp-row > a::after { content: " →"; color: var(--c); font-weight: 800; position: relative; left: 0; transition: left .2s; }
-.tsec .tool-links a:hover, .tsec .lp-row > a:hover { border-color: var(--c); color: var(--c); background: var(--tint); }
+.tsec .tool-links a::after, .tsec .lp-row > a::after { content: " →"; color: var(--gold-text); font-weight: 800; position: relative; left: 0; transition: left .2s; }
+.tsec .tool-links a:hover::after, .tsec .lp-row > a:hover::after { color: var(--gold); }
 .tsec .tool-links a:hover::after { left: 4px; }   /* 12/5 margin 이면 단추가 4px 넓어져 줄바꿈 → 마우스가 빠짐 → 원래대로, 를 되풀이하며 떨렸다. left 는 자리를 안 바꾼다 */
-.tsec .st-form button { background: var(--c); }
-.tsec .st-guide { background: var(--tint); }
-.tsec .cp:hover { border-color: var(--c); color: var(--c); }
+.tsec .cp:hover { border-color: var(--navy); }
 @keyframes tsec-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes i-pulse { 50% { transform: scale(1.25); } }
 @keyframes i-write { 25% { transform: translate(-2px, 1px) rotate(-8deg); } 75% { transform: translate(2px, -1px) rotate(6deg); } }
@@ -50,12 +51,13 @@
 @keyframes i-wave { from { opacity: 0; } 40% { opacity: 1; } }
 @keyframes i-scan { 50% { transform: translateY(5px); } }
 @media (prefers-reduced-motion: reduce) { .tools .tsec, .tico * { animation: none !important; } }
-.tool-nav { margin: -16px 0 22px; } /* 11/23 대표님: 도구에서 홈페이지로 나가는 단추 */
+.tool-nav { margin: 0 0 30px; } /* 11/23 대표님: 도구에서 홈페이지로 나가는 단추 */
 .tool-nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 99px; text-decoration: none; font-size: 14px; font-weight: 700; color: var(--ink); background: #fff; }
 .tool-nav a:hover { border-color: var(--pine); color: var(--pine); }
-.st-guide { margin: 10px 0 0; padding: 14px 16px; border-radius: 10px; background: var(--cool-2, #f1f5f9); font-size: 14px; line-height: 1.7; color: var(--ink); }
+.st-guide { margin: 14px 0 0; padding: 2px 0 2px 18px; border-left: 2px solid var(--gold); font-size: 14px; line-height: 1.7; color: var(--ink); }
 .st-guide ol { margin: 6px 0 0 20px; } .st-guide li { margin: 2px 0; } .st-guide code { font-family: inherit; font-weight: 700; }
-.lp-row { margin: 10px 0 14px; } .lp-row > a { display: inline-block; text-decoration: none; font-size: 15px; font-weight: 600; border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; background: #fff; }
+.lp-row { margin: 10px 0 14px; } .lp-row > a { display: inline-block; text-decoration: none; font-size: 15px; font-weight: 700; line-height: 1.5; border-radius: 14px; padding: 13px 18px; background: #fff; box-shadow: 0 0 0 1px var(--line); overflow-wrap: anywhere; transition: background .2s ease, color .2s ease; }
+.lp-row > a:hover { background: var(--navy); color: #fff; }
 .cp-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .cp { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .cp.done { border-color: #2E7D4F; color: #2E7D4F; }
@@ -68,15 +70,20 @@
 .kakao-room .kr-txt small{font-size:13.5px;font-weight:600;color:#3C1E1E}
 .kakao-room .kr-go{flex:none;padding:11px 20px;border-radius:99px;background:#191919;color:#FEE500;font-size:15px;font-weight:800}
 /* 12/11 「오늘은 어떤 상담?」 목적 고르기 + 메뉴마다 자료 흐름 배지 */
-.today{margin:14px 0 6px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fff}
-.today-q{margin:0 0 10px;font-size:16px;font-weight:800}
+/* 12/26: 흰 상자 → 홈페이지 숫자 칸과 같은 남색 판(위에 금선). 고른 단추는 금색 */
+.today{position:relative;overflow:hidden;margin:18px 0 8px;padding:26px 22px 22px;border-radius:22px;color:#fff;background:radial-gradient(70% 120% at 100% 0%,rgba(212,175,55,.2),transparent 60%),var(--navy-3);box-shadow:0 30px 60px -34px rgba(11,17,32,.9)}
+.today::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--gold-grad)}
+.today-q{margin:0 0 14px;font-size:20px;font-weight:800;letter-spacing:-.03em}
 .today-b{display:flex;flex-wrap:wrap;gap:8px}
-.today-b button{font:inherit;min-height:42px;padding:0 14px;border:1.5px solid var(--line);border-radius:99px;background:#fff;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}
-.today-b button.on{border-color:var(--pine);background:var(--cool-2,#f1f5f9);color:var(--pine)}
-.today-p{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
-.today-p p{margin:0 0 6px;font-size:14px;line-height:1.6;color:var(--ink)}
-.today-p p b{display:inline-block;min-width:46px;color:var(--pine)}
-.today-p .tool-links{margin-top:8px}
+.today-b button{font:inherit;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.24);border-radius:99px;background:rgba(255,255,255,.06);font-weight:700;font-size:14.5px;color:#fff;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease}
+.today-b button:hover{border-color:var(--gold)}
+.today-b button.on{border-color:transparent;background:var(--gold-grad);color:var(--navy)}
+.today-p{margin-top:16px;padding-top:16px;border-top:1px solid rgba(212,175,55,.3)}
+.today-p p{margin:0 0 6px;font-size:14.5px;line-height:1.6;color:#e2e8f0}
+.today-p p b{display:inline-block;min-width:50px;color:var(--gold-hi)}
+.today-p .tool-links{margin-top:12px}
+.today-p .tool-links a{box-shadow:none;color:var(--navy)}
+.today-p .tool-links a:hover{background:var(--gold-grad);color:var(--navy)}
 .flow{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:0;vertical-align:middle}
 .flow.f-dev{background:#e8f5ee;color:#1f6f44}
 .flow.f-ai{background:#fff4de;color:#9a6400}

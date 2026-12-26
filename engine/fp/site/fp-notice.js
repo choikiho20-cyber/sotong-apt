@@ -7,11 +7,11 @@
   if (!n || localStorage.getItem(seenKey)) return;
   const read = () => { localStorage.setItem(seenKey, '1'); fetch(`/${id}/api/notice-read`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: n.id }) }); };
   const box = document.createElement('div');
-  Object.assign(box.style, { position: 'relative', margin: '12px auto', maxWidth: '760px', background: '#111', color: '#fff', borderRadius: '14px',
+  Object.assign(box.style, { position: 'relative', margin: '12px auto', width: 'calc(100% - 40px)', maxWidth: '720px', background: '#0b1120', color: '#fff', borderRadius: '18px',   // 12/26 도구 화면 리모델링: 남색·금색, 본문 칸과 같은 폭
     padding: '16px 44px 16px 18px', fontSize: '15px', lineHeight: '1.6', boxShadow: '0 4px 14px rgba(0,0,0,.15)', zIndex: '5' });
   const head = document.createElement('div');
   head.textContent = `📣 소통에서 온 소식 · ${n.kind || ''} · ${String(n.created_at).slice(5, 10).replace('-', '월 ')}일`;
-  Object.assign(head.style, { color: '#ffd400', fontWeight: '700', fontSize: '13px', marginBottom: '4px' });
+  Object.assign(head.style, { color: '#f3e2a4', fontWeight: '700', fontSize: '13px', marginBottom: '4px' });
   const body = document.createElement('div');
   body.textContent = n.body;
   body.style.whiteSpace = 'pre-line';
@@ -21,7 +21,7 @@
     a.textContent = n.link_label || '열기';
     a.href = n.link;
     if (/^https:/.test(n.link)) { a.target = '_blank'; a.rel = 'noopener'; }
-    Object.assign(a.style, { display: 'inline-block', marginTop: '10px', background: '#ffd400', color: '#111', fontWeight: '700', padding: '7px 14px', borderRadius: '9px', textDecoration: 'none' });
+    Object.assign(a.style, { display: 'inline-block', marginTop: '10px', background: '#d4af37', color: '#0b1120', fontWeight: '700', padding: '8px 16px', borderRadius: '99px', textDecoration: 'none' });
     a.addEventListener('click', read);
     box.append(a);
   }
@@ -47,26 +47,26 @@
   const el = (tag, text, style) => { const e = document.createElement(tag); if (text) e.textContent = text; Object.assign(e.style, style || {}); return e; };
   const at = new Date(d.checkedAt), old = Math.floor((Date.now() - at) / 864e5);
   const stamp = isNaN(at) ? '' : ` · ${at.getMonth() + 1}월 ${at.getDate()}일 확인${old >= 2 ? ` (${old}일 전)` : ''}`;
-  const box = el('details', '', { margin: '12px 0', border: '1px solid #e2e8f0', borderRadius: '14px', background: '#fff', color: '#0f172a', fontSize: '15px', lineHeight: '1.6' });
+  const box = el('details', '', { margin: '14px 0', border: '1px solid #e4ded2', borderRadius: '16px', background: '#fff', color: '#111827', fontSize: '15px', lineHeight: '1.6' });
   box.id = 'fp-news';
   const head = el('summary', `📰 아침 소식 ${list.length}건${stamp}`, { cursor: 'pointer', padding: '12px 16px', fontWeight: '700' });
-  const badge = el('span', fresh ? `새 ${fresh}` : '', { marginLeft: '8px', padding: '1px 9px', borderRadius: '999px', background: '#dc2626', color: '#fff', fontSize: '12px', display: fresh ? 'inline-block' : 'none' });
+  const badge = el('span', fresh ? `새 ${fresh}` : '', { marginLeft: '8px', padding: '1px 9px', borderRadius: '999px', background: '#111827', color: '#d4af37', fontSize: '12px', display: fresh ? 'inline-block' : 'none' });
   head.append(badge);
   box.append(head);
   for (const n of list) {
-    const item = el('div', '', { padding: '12px 16px', borderTop: '1px solid #eef2f7' });
-    const meta = el('div', '', { fontSize: '12.5px', color: '#64748b' });
-    meta.append(el('span', n.kind, { display: 'inline-block', marginRight: '6px', padding: '0 8px', borderRadius: '999px', background: '#e0f2fe', color: '#075985', fontWeight: '700' }),
+    const item = el('div', '', { padding: '12px 16px', borderTop: '1px solid #efe9dd' });
+    const meta = el('div', '', { fontSize: '12.5px', color: '#4b5362' });
+    meta.append(el('span', n.kind, { display: 'inline-block', marginRight: '6px', padding: '0 8px', borderRadius: '999px', background: '#efeae0', color: '#7d6114', fontWeight: '700' }),
       document.createTextNode([n.when, n.ref].filter(Boolean).join(' · ')));
     item.append(meta, el('div', n.title, { fontWeight: '700', marginTop: '4px' }), el('div', n.summary, { marginTop: '2px', fontSize: '14px' }));
     if (/^https:\/\/www\.law\.go\.kr\//.test(n.link || '')) {
-      const a = el('a', '법제처에서 원문 보기 ›', { display: 'inline-block', marginTop: '6px', fontSize: '13.5px', fontWeight: '700', color: '#1d4ed8' });
+      const a = el('a', '법제처에서 원문 보기 ›', { display: 'inline-block', marginTop: '6px', fontSize: '13.5px', fontWeight: '700', color: '#111827', textDecorationColor: '#d4af37', textUnderlineOffset: '3px' });
       a.href = n.link; a.target = '_blank'; a.rel = 'noopener';
       item.append(a);
     }
     box.append(item);
   }
-  box.append(el('div', '요약은 자동으로 정리한 것입니다. 고객에게 안내하기 전에 원문으로 확인하세요.', { padding: '10px 16px', borderTop: '1px solid #eef2f7', fontSize: '12.5px', color: '#64748b' }));
+  box.append(el('div', '요약은 자동으로 정리한 것입니다. 고객에게 안내하기 전에 원문으로 확인하세요.', { padding: '10px 16px', borderTop: '1px solid #efe9dd', fontSize: '12.5px', color: '#4b5362' }));
   box.addEventListener('toggle', () => {
     if (!box.open) return;
     badge.style.display = 'none';

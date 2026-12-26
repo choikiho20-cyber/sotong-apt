@@ -43,17 +43,17 @@
   // 메뉴 화면 중 아래 고정 줄(.bar)이 있는 곳은 그 위로 올린다
   const css = document.createElement("style");
   css.textContent = `
-.ht-btn{position:fixed;right:16px;top:50%;z-index:35;display:flex;align-items:center;gap:8px;padding:10px 16px;border:0;border-radius:999px;background:#0f172a;color:#fff;font:600 14px/1.2 "Pretendard","Noto Sans KR",system-ui,sans-serif;box-shadow:0 6px 20px rgba(15,23,42,.28);cursor:pointer;transform:translateY(-50%);transition:transform .25s ease;animation:ht-bob 3s ease-in-out infinite}
+.ht-btn{position:fixed;right:16px;top:50%;z-index:35;display:flex;align-items:center;gap:8px;padding:10px 16px;border:0;border-radius:999px;background:#0b1120;color:#fff;font:600 14px/1.2 "Pretendard","Noto Sans KR",system-ui,sans-serif;box-shadow:0 6px 20px rgba(15,23,42,.28);cursor:pointer;transform:translateY(-50%);transition:transform .25s ease;animation:ht-bob 3s ease-in-out infinite}
 .ht-btn[hidden]{display:none}
-.ht-btn b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e11d48;font-size:10px}
+.ht-btn b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#d4af37;color:#0b1120;font-size:10px}
 .ht-btn small{opacity:.7;font-weight:500}
 .ht-btn.ht-away{animation:none;transform:translate(calc(100% + 24px),-50%)}
 @keyframes ht-bob{0%,100%{transform:translateY(-50%)}50%{transform:translateY(calc(-50% - 6px))}}
 @media (prefers-reduced-motion:reduce){.ht-btn{animation:none}}
 @media (max-width:899px),(pointer:coarse){.ht-btn{top:auto;bottom:calc(16px + env(safe-area-inset-bottom) + var(--ht-lift,0px));transform:none;animation:none}.ht-btn.ht-away{transform:translateX(calc(100% + 24px))}}
-.ht-mini{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;color:#0f172a;font:700 13px/1 "Pretendard","Noto Sans KR",system-ui,sans-serif;cursor:pointer;vertical-align:middle;white-space:nowrap}
-.ht-mini b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#e11d48;color:#fff;font-size:9px}
-.ht-mini:hover{border-color:#0f172a}
+.ht-mini{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid #e4ded2;border-radius:999px;background:#fff;color:#111827;font:700 13px/1 "Pretendard","Noto Sans KR",system-ui,sans-serif;cursor:pointer;vertical-align:middle;white-space:nowrap}
+.ht-mini b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#111827;color:#d4af37;font-size:9px}
+.ht-mini:hover{border-color:#111827}
 .sc-nav .ht-mini{margin-left:10px}
 .ht-panel{position:fixed;top:72px;right:16px;z-index:36;width:min(420px,34vw);max-height:calc(100vh - 96px);display:flex;flex-direction:column;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 18px 50px rgba(15,23,42,.25);overflow:hidden;font:14px/1.5 "Pretendard","Noto Sans KR",system-ui,sans-serif;color:#0f172a}
 .ht-panel[hidden]{display:none}
