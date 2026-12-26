@@ -11,7 +11,7 @@
 | `schema.sql` | 명단·소식·읽음·잠금 기록 표 |
 | `site/` | 첫 화면, `/apply` 신청서, `/terms` 약관 초안, `/<아이디>/admin` 본인 관리, `/super-admin`, 소식 카드 |
 | `deploy_fp.py` | 짓기 → (처음이면) Pages 프로젝트·비밀값 → 표 → 올리기 |
-| `test_fp.py` | 110가지 자체검사. 중간에 죽어도 가짜 설계사·시험 소식을 치운다(atexit). 로컬: `wrangler pages dev` 뒤 그냥 실행 / 실서버: `test_fp.py https://sotongfp.pages.dev` (가짜 설계사 만들고 끝에 지움) |
+| `test_fp.py` | 112가지 자체검사. 중간에 죽어도 가짜 설계사·시험 소식을 치운다(atexit). 로컬: `wrangler pages dev` 뒤 그냥 실행 / 실서버: `test_fp.py https://sotongfp.pages.dev` (가짜 설계사 만들고 끝에 지움) |
 
 비밀값: `~/.sotong/sotongfp_admin.txt`(운영자 비밀번호), `~/.sotong/sotongfp_sign.txt`(**절대 바꾸지 말 것** — 비밀번호 후추라 바꾸면 전원 로그인 불가).
 
@@ -46,6 +46,15 @@ GET https://sotongfp.com/api/posts/check   + 같은 Authorization   → {"ok":tr
 받는 쪽이 하는 일: 해시태그·카드문구·`[이미지: …]` 걷기, `<` 막기, 위험한 링크는 글자만, 심의 규칙(`worker.js POST_RULES` = `engine/insurance/build.py compliance_check`, **둘을 같이 고칠 것**), 마크다운 → 화면(`mdToHtml` = build.py `md_to_html`).
 글 화면 틀은 `build_fp.py` 가 표본 글 한 편을 같이 지어 뽑는다(`out/t/post-tpl.html`, 목록 빈칸 `⟦post_rows⟧`·`⟦post_count⟧`·`⟦posts_ld⟧`).
 본인은 관리 화면 「내 글」에서 내리기·다시 올리기·지우기. 사진은 아직 안 받는다(아파트 1판과 같음).
+
+## 아침 소식 (12/26) — 보험 법령·감독규정·판례를 제목 + 한두 줄 + 원문 링크로
+
+- **흐름**: 글해줌 서버 `/home/ubuntu/fp-lawwatch/fpwatch.py`(cron 매일 07:10, 로그 `fpwatch.log`) → `https://geulhaejum.kr/lawwatch/fpwatch.json` → `worker.js` `/api/news`(같은 주소로 건넴, 10분 캐시) → `site/fp-notice.js` 가 업무 도구 첫 화면에 접힌 한 줄 「📰 아침 소식 N건」.
+- **무엇을 보나**: 법령 7(보험업법·시행령·시행규칙, 금융소비자보호법·시행령, 보험사기방지 특별법, 상법) · 행정규칙 2(보험업감독규정·감독업무시행세칙) · 판례·해석례 주제어 9. 새것인지는 번호·날짜로 기계가 확정한다.
+- **AI**: `claude-haiku-5-5`, 생각 끔·effort low, 하루 15건 상한. 제목과 한두 줄만 쓰고 당부·금지어 문장은 코드로 뺀다. AI 가 죽으면 원문 요지로 나간다. 감독규정은 법제처가 이유 글을 안 줘서 정해진 문장만(AI 없음). 상법은 개정이유에 '보험'이 있을 때만.
+- **법제처 키**: 법인 감시기와 같은 `/home/ubuntu/corp-lawwatch/config.json` 을 읽기만 한다(저장소 밖). 법인 감시기 파일·상태는 건드리지 않는다.
+- **고친 뒤 올리기**: `python -X utf8 watch/fpwatch.py --selftest` → `scp watch/fpwatch.py ubuntu@글해줌서버:/home/ubuntu/fp-lawwatch/` → 체크섬 비교 → 서버에서 `fpwatch.py --dry` 로 확인. 끄려면 crontab 의 `fpwatch.py` 줄을 지운다(백업 `backups/crontab_before_fpwatch_1226.txt`). AI 만 끄려면 그 줄에 `--no-ai`.
+- **아직 없음**: 금융위·금감원 보도자료(12/26 금융위 RSS 「점검 중」 503, 금감원 주소 못 찾음) — 감독규정 개정 내용 풀이는 이것이 붙어야 된다.
 
 ## 아직 안 한 것 (다음 단계)
 1. **도메인** ~~구매·연결~~ 12/23 끝: sotongfp.com 을 Cloudflare 에서 사서(1년, 자동 갱신) Pages 「사용자 지정 도메인」에 붙임. 실주소 자체검사는 `test_fp.py https://sotongfp.com`. 남은 것 = 서치콘솔·서치어드바이저 도메인 등록, `www.sotongfp.com`(지금 안 열림 — 붙이려면 사용자 지정 도메인에 하나 더 + 맨주소로 넘기기). pages.dev 에선 일부러 전부 noindex.

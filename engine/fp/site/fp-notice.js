@@ -33,3 +33,45 @@
   box.append(x);
   (document.querySelector('main') || document.body).prepend(box);
 })();
+
+// 아침 소식 — 서버 감시기(watch/fpwatch.py)가 매일 아침 법제처에서 찾은 새 법령·감독규정·판례. 제목 + 한두 줄 + 원문 링크.
+// 고객 앞에서 여는 화면이라 접힌 한 줄로 뜬다. 글자는 전부 textContent, 링크는 법제처 주소만.
+(async () => {
+  const d = await fetch('/api/news').then(r => r.json()).catch(() => null);
+  const list = d && Array.isArray(d.notices) ? d.notices.slice(0, 12) : [];
+  if (!list.length) return;
+  const KEY = 'fp-news-seen';
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* 사생활 보호 창 */ }
+  const fresh = list.filter(n => !seen.includes(n.id)).length;
+  const el = (tag, text, style) => { const e = document.createElement(tag); if (text) e.textContent = text; Object.assign(e.style, style || {}); return e; };
+  const at = new Date(d.checkedAt), old = Math.floor((Date.now() - at) / 864e5);
+  const stamp = isNaN(at) ? '' : ` · ${at.getMonth() + 1}월 ${at.getDate()}일 확인${old >= 2 ? ` (${old}일 전)` : ''}`;
+  const box = el('details', '', { margin: '12px 0', border: '1px solid #e2e8f0', borderRadius: '14px', background: '#fff', color: '#0f172a', fontSize: '15px', lineHeight: '1.6' });
+  box.id = 'fp-news';
+  const head = el('summary', `📰 아침 소식 ${list.length}건${stamp}`, { cursor: 'pointer', padding: '12px 16px', fontWeight: '700' });
+  const badge = el('span', fresh ? `새 ${fresh}` : '', { marginLeft: '8px', padding: '1px 9px', borderRadius: '999px', background: '#dc2626', color: '#fff', fontSize: '12px', display: fresh ? 'inline-block' : 'none' });
+  head.append(badge);
+  box.append(head);
+  for (const n of list) {
+    const item = el('div', '', { padding: '12px 16px', borderTop: '1px solid #eef2f7' });
+    const meta = el('div', '', { fontSize: '12.5px', color: '#64748b' });
+    meta.append(el('span', n.kind, { display: 'inline-block', marginRight: '6px', padding: '0 8px', borderRadius: '999px', background: '#e0f2fe', color: '#075985', fontWeight: '700' }),
+      document.createTextNode([n.when, n.ref].filter(Boolean).join(' · ')));
+    item.append(meta, el('div', n.title, { fontWeight: '700', marginTop: '4px' }), el('div', n.summary, { marginTop: '2px', fontSize: '14px' }));
+    if (/^https:\/\/www\.law\.go\.kr\//.test(n.link || '')) {
+      const a = el('a', '법제처에서 원문 보기 ›', { display: 'inline-block', marginTop: '6px', fontSize: '13.5px', fontWeight: '700', color: '#1d4ed8' });
+      a.href = n.link; a.target = '_blank'; a.rel = 'noopener';
+      item.append(a);
+    }
+    box.append(item);
+  }
+  box.append(el('div', '요약은 자동으로 정리한 것입니다. 고객에게 안내하기 전에 원문으로 확인하세요.', { padding: '10px 16px', borderTop: '1px solid #eef2f7', fontSize: '12.5px', color: '#64748b' }));
+  box.addEventListener('toggle', () => {
+    if (!box.open) return;
+    badge.style.display = 'none';
+    try { localStorage.setItem(KEY, JSON.stringify(list.map(n => n.id))); } catch { /* 사생활 보호 창 */ }
+  });
+  const anchor = document.querySelector('.today');
+  anchor ? anchor.before(box) : document.body.prepend(box);
+})();

@@ -592,6 +592,11 @@ export default {
         const p = await codeOwner(env, req);
         return p instanceof Response ? p : json({ ok: true, id: p.id, name: p.name, open: state(p) === 'open' });
       }
+      if (path === '/api/news') {   // 아침 소식 — 글해줌 서버 감시기(watch/fpwatch.py)가 만든 공개 파일을 같은 주소로 건넨다(CSP connect-src 'self' 그대로)
+        const r = await fetch('https://geulhaejum.kr/lawwatch/fpwatch.json', { cf: { cacheTtl: 600, cacheEverything: true } }).catch(() => null);
+        return new Response(r && r.ok ? await r.text() : '{"notices":[]}',
+          { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600', ...SEC } });
+      }
       if (path === '/api/check-id') {
         const id = (url.searchParams.get('id') || '').toLowerCase();
         if (!okId(id)) return json({ ok: false, why: '영문 소문자·숫자·하이픈 3~30자, 영문으로 시작' });
