@@ -269,6 +269,17 @@ check("서울 설계사 C 에게는 안 감", not nc or nc["id"] != n["id"], t)
 s, t, *_ = req(f"/{A}/api/notice-read", {"id": n["id"]}, cookie=CA)
 s, t, *_ = req("/api/sa/list", cookie=SA)
 check("읽음 1", any(x["id"] == n["id"] and x["reads"] == 1 for x in json.loads(t)["notices"]), t[-200:])
+# 광고 칸 — 소식과 같은 표, 종류만 「광고」. 소식 자리를 차지하지 않고 따로 내려간다
+s, t, *_ = req("/api/sa/notice", {"kind": "광고", "body": "연말 청구 문의가 많습니다. (광고 시험)", "link": "https://geulhaejum.kr/", "link_label": "글해줌 보기", "target": "*", "days": 365}, cookie=SA)
+check("광고 올리기", s == 200, t)
+d = json.loads(req(f"/{A}/api/notice", cookie=CA)[1])
+ad = d.get("ad") or {}
+check("광고는 광고 칸으로, 소식은 그대로", ad.get("kind") == "광고" and (d.get("notice") or {}).get("id") == n["id"], d)
+check("서울 설계사 C 에게도 광고(전체 대상)", (json.loads(req(f"/{C}/api/notice", cookie=CC)[1]).get("ad") or {}).get("id") == ad.get("id"), ad)
+row = next((x for x in json.loads(req("/api/sa/list", cookie=SA)[1])["notices"] if x["id"] == ad.get("id")), {})
+check("광고 기간 365일(소식은 60일까지)", row.get("ends_at", "")[:10] >= f"{int(row.get('starts_at', '9999')[:4]) + 1}{row.get('starts_at', '')[4:8]}", row)   # 끝 날짜가 이듬해 같은 달 뒤
+req("/api/sa/notice-del", {"id": ad.get("id")}, cookie=SA)
+check("광고 내리면 칸이 빔", json.loads(req(f"/{A}/api/notice", cookie=CA)[1]).get("ad") is None)
 
 # 글해줌 글 받기 (토큰·저장소 없이, 설계사별 연결 코드로)
 BODY = "## 청구 서류는 무엇이 필요한가요\n\n" + "보험금 청구에 필요한 서류를 차례대로 정리했습니다. 진단서와 영수증을 먼저 챙기시면 됩니다. " * 4 + \

@@ -2,7 +2,30 @@
 (async () => {
   const id = location.pathname.split('/')[1];
   const r = await fetch(`/${id}/api/notice`).then(r => r.json()).catch(() => null);
-  const n = r && r.notice;
+  const n = r && r.notice, ad = r && r.ad;
+  if (ad) {   // 광고 칸(12/27) — 소식과 달리 닫히지 않고 기간 내내 보인다. 단추를 누른 설계사 수가 운영자 화면 「읽음·누름」에 남는다.
+    const b = document.createElement('div');
+    b.id = 'fp-ad';
+    Object.assign(b.style, { margin: '14px 0', padding: '12px 16px', border: '1px solid #d4af37', borderRadius: '16px', background: '#fffaf0', color: '#111827', fontSize: '14.5px', lineHeight: '1.6' });
+    const h = document.createElement('div');
+    h.textContent = '소통마케팅센터 안내';
+    Object.assign(h.style, { fontSize: '12px', fontWeight: '700', color: '#7d6114', marginBottom: '2px' });
+    const t = document.createElement('div');
+    t.textContent = ad.body;
+    t.style.whiteSpace = 'pre-line';
+    b.append(h, t);
+    if (ad.link) {
+      const a = document.createElement('a');
+      a.textContent = (ad.link_label || '자세히 보기') + ' ›';
+      a.href = ad.link;
+      if (/^https:/.test(ad.link)) { a.target = '_blank'; a.rel = 'noopener'; }
+      Object.assign(a.style, { display: 'inline-block', marginTop: '8px', background: '#111827', color: '#f3e2a4', fontWeight: '700', fontSize: '14px', padding: '8px 16px', borderRadius: '99px', textDecoration: 'none' });
+      a.addEventListener('click', () => fetch(`/${id}/api/notice-read`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: ad.id }), keepalive: true }));
+      b.append(a);
+    }
+    const spot = document.querySelector('.today');
+    spot ? spot.before(b) : document.body.prepend(b);
+  }
   const seenKey = `fp-notice-${id}-${n && n.id}`;
   if (!n || localStorage.getItem(seenKey)) return;
   const read = () => { localStorage.setItem(seenKey, '1'); fetch(`/${id}/api/notice-read`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: n.id }) }); };
@@ -72,6 +95,6 @@
     badge.style.display = 'none';
     try { localStorage.setItem(KEY, JSON.stringify(list.map(n => n.id))); } catch { /* 사생활 보호 창 */ }
   });
-  const anchor = document.querySelector('.today');
+  const anchor = document.getElementById('fp-ad') || document.querySelector('.today');   // 아침 소식이 위, 광고 칸이 아래
   anchor ? anchor.before(box) : document.body.prepend(box);
 })();

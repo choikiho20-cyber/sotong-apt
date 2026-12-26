@@ -132,6 +132,7 @@ $('copyres').onclick = async () => {
   await navigator.clipboard.writeText(['주소\t임시 비밀번호', ...window.IMPORT.map(x => `${location.origin}/${x.id}/admin\t${x.temp}`)].join('\n'));
   msg('지점에 보낼 주소와 임시 비밀번호를 복사했습니다. 첫 로그인 뒤 본인이 바꾸도록 안내해 주세요.', true);
 };
+$('nkind').onchange = () => { $('ndays').value = $('nkind').value === '광고' ? 365 : 7; };   // 광고는 닫히지 않는 칸이라 기본을 길게
 $('nsend').onclick = async () => {
   const r = await api('notice', { kind: $('nkind').value, body: $('nbody').value, link: $('nlink').value, link_label: $('nlabel').value, target: $('ntarget').value, days: $('ndays').value });
   msg(r.ok ? '보냈습니다. 지금부터 업무 도구 첫 화면에 뜹니다.' : r.error, r.ok);

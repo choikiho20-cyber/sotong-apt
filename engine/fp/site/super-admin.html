@@ -38,11 +38,11 @@
     </section>
 
     <section class="fp-card">
-      <h2>소식 쓰기 <small class="fp-hint">업무 도구 첫 화면 위 카드로 뜹니다</small></h2>
+      <h2>소식·광고 쓰기 <small class="fp-hint">업무 도구 첫 화면 위 카드로 뜹니다 · 종류 「광고」는 닫히지 않고 기간 내내 보입니다(한 번에 하나, 가장 새것)</small></h2>
       <div class="fp-grid">
-        <div><label for="nkind">종류</label><select id="nkind"><option>영업 팁</option><option>응원</option><option>새 기능</option><option>공지</option></select></div>
+        <div><label for="nkind">종류</label><select id="nkind"><option>영업 팁</option><option>응원</option><option>새 기능</option><option>공지</option><option>광고</option></select></div>
         <div><label for="ntarget">받는 사람 <small>* = 전체, 아이디(쉼표), 지역:제천</small></label><input type="text" id="ntarget" value="*"></div>
-        <div><label for="ndays">보이는 기간(일)</label><input type="number" id="ndays" value="7" min="1" max="60"></div>
+        <div><label for="ndays">보이는 기간(일) <small>소식 60일까지, 광고 365일까지</small></label><input type="number" id="ndays" value="7" min="1" max="365"></div>
       </div>
       <label for="nbody">내용 <small>300자 안</small></label><textarea id="nbody" maxlength="300"></textarea>
       <div class="fp-grid">
@@ -50,7 +50,7 @@
         <div><label for="nlabel">단추 글자 <small>선택</small></label><input type="text" id="nlabel" maxlength="20"></div>
       </div>
       <p><button class="fp-btn d" id="nsend">보내기</button></p>
-      <div class="fp-scroll"><table class="fp-t"><thead><tr><th>#</th><th>종류</th><th>내용</th><th>받는 사람</th><th>기간</th><th>읽음</th><th></th></tr></thead><tbody id="nrows"></tbody></table></div>
+      <div class="fp-scroll"><table class="fp-t"><thead><tr><th>#</th><th>종류</th><th>내용</th><th>받는 사람</th><th>기간</th><th>읽음·누름</th><th></th></tr></thead><tbody id="nrows"></tbody></table></div>
     </section>
   </div>
 </main>

@@ -259,7 +259,7 @@ async function saApi(env, req, sub) {
   if (sub === 'notice') {
     const text = String(body.body || '').trim(), kind = String(body.kind || '소식').trim();
     const link = String(body.link || '').trim(), label = String(body.link_label || '').trim();
-    const target = String(body.target || '*').replace(/\s/g, '') || '*', days = Math.min(60, Math.max(1, +body.days || 7));
+    const target = String(body.target || '*').replace(/\s/g, '') || '*', days = Math.min(kind === '광고' ? 365 : 60, Math.max(1, +body.days || 7));   // 광고는 닫히지 않는 칸이라 길게 건다
     if (!text || text.length > 300 || !SAFE.test(text.replace(/\n/g, ' '))) return json({ error: '내용은 300자 안, 꺾쇠·따옴표·& 없이' }, 400);
     if (link && !/^(https:\/\/[^\s"'<>]+|[a-z0-9/_-]+\/?)$/.test(link)) return json({ error: '단추 주소는 https://… 또는 도구 안 경로(예: hidden/)' }, 400);
     if (!SAFE.test(label) || label.length > 20 || !SAFE.test(kind) || kind.length > 10) return json({ error: '단추 글자·종류를 확인하세요' }, 400);
@@ -456,10 +456,12 @@ async function mine(env, req, p, sub) {
   if (sub === 'posts' && req.method === 'GET')
     return json({ posts: (await env.DB.prepare('SELECT slug, title, day, status, hold_reason FROM posts WHERE planner_id=? ORDER BY id DESC LIMIT 200').bind(p.id).all()).results });
   if (sub === 'notice' && req.method === 'GET') {
-    const n = await env.DB.prepare(`SELECT id, kind, body, link, link_label, created_at FROM notices
-      WHERE starts_at<=? AND ends_at>? AND (target='*' OR (','||target||',') LIKE ? OR (','||target||',') LIKE ?) ORDER BY id DESC LIMIT 1`)
+    // 소식(닫으면 사라짐)과 광고(종류 「광고」, 기간 내내 보임)는 같은 표 — 각각 가장 새것 하나씩 (12/27)
+    const pick = op => env.DB.prepare(`SELECT id, kind, body, link, link_label, created_at FROM notices
+      WHERE kind${op}'광고' AND starts_at<=? AND ends_at>? AND (target='*' OR (','||target||',') LIKE ? OR (','||target||',') LIKE ?) ORDER BY id DESC LIMIT 1`)
       .bind(iso(), iso(), `%,${p.id},%`, `%,지역:${p.region},%`).first();
-    return json({ notice: n || null });
+    const [n, ad] = await Promise.all([pick('<>'), pick('=')]);
+    return json({ notice: n || null, ad: ad || null });
   }
   if (req.method !== 'POST') return json({ error: '없는 창구' }, 404);
   if (p.status === 'suspended') return json({ error: '정지된 홈페이지는 고칠 수 없습니다. 소통마케팅센터에 문의해 주세요.' }, 403);
