@@ -43,7 +43,8 @@ function draw() {
   for (const p of LAST) {
     const tr = el('tr');
     const a = el('a', p.id); a.href = `/${p.id}/`; a.target = '_blank'; a.rel = 'noopener';
-    const td0 = el('td'); td0.append(a, el('div', p.source === 'import' ? '엑셀' : '신청', 'fp-hint'));
+    const view = el('a', '홈페이지 보기', 'fp-btn l'); view.href = a.href; view.target = '_blank'; view.rel = 'noopener'; view.style.whiteSpace = 'nowrap';   // 확인·승인 전에 미리 보기
+    const td0 = el('td'); td0.append(a, el('div', p.source === 'import' ? '엑셀' : '신청', 'fp-hint'), view);
     const st = el('td'); st.append(el('span', STATE[p.state] || p.state, 'fp-tag st-' + p.state)); if (p.cleanup) st.append(el('div', '정리 대상', 'fp-bad'));
     tr.append(td0, el('td', `${p.name} · ${p.region}`), el('td', `${p.agency} / 대리점 ${p.agency_reg} / 설계사 ${p.reg}`),
       el('td', `${p.phone}\n${p.email}`), st, el('td', p.verified_at ? '공개 ' + day(p.verified_at) : '대기'),
