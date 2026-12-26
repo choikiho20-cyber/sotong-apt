@@ -411,15 +411,18 @@ s, t, *_ = req("/api/sa/act", {"id": A, "act": "extend"}, cookie=SA)
 s, t, *_ = req("/api/sa/list", cookie=SA)
 after = next(p for p in json.loads(t)["planners"] if p["id"] == A)["expires_at"]
 check("+1년 연장", after[:4] == str(int(before[:4]) + 1), (before, after))
-if LOCAL:   # 로컬에서만 — 틀린 비밀번호 12개를 한꺼번에(실주소에서 하면 접속 위치 겹이 차서 다음 검사가 30분 막힌다). 다음 로컬 검사 전에 fails 를 비울 것
+if LOCAL:   # 로컬에서만 — 틀린 비밀번호 30개를 한꺼번에(실주소에서 하면 다음 검사가 30분 막힌다). 다음 로컬 검사 전에 fails 를 비울 것
     import threading
     got = []
-    ts = [threading.Thread(target=lambda: got.append(req(f"/{B}/api/login", {"password": "wrong-guess-x"})[0])) for _ in range(12)]
+    ts = [threading.Thread(target=lambda: got.append(req(f"/{B}/api/login", {"password": "wrong-guess-x"})[0])) for _ in range(30)]
     [x.start() for x in ts]
     [x.join() for x in ts]
-    check("★ 한꺼번에 보내도 5번까지만 확인받음(먼저 세고 확인)", got.count(401) <= 5 and got.count(401) + got.count(429) == 12, got)
+    check("★ 한꺼번에 보내도 5번까지만 확인받음(먼저 세고 확인)", got.count(401) <= 5 and got.count(401) + got.count(429) == 30, got)
     s, *_ = req(f"/{B}/api/login", {"password": "pass-word-1"})
     check("그 뒤엔 맞는 비밀번호도 잠김", s == 429, s)
+    # 넘친 요청 25개가 넓은 겹(접속 위치 20번·아이디 전체 50번)까지 세면, 한 곳에서 퍼붓기만 해도 남의 로그인이 막힌다
+    s, *_ = req(f"/{A}/api/login", {"password": "new-pass-22"})
+    check("★ 한 아이디에 퍼부어도 같은 곳의 다른 아이디 로그인은 안 막힘(넘친 요청은 넓은 겹에 안 셈)", s == 200, s)
 for i in (A, B, C):
     req("/api/sa/act", {"id": i, "act": "delete"}, cookie=SA)
 req("/api/sa/notice-del", {"id": n["id"]}, cookie=SA)   # 시험 소식이 실제 제천 신청자에게 가지 않게

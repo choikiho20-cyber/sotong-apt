@@ -453,10 +453,10 @@ async function mine(env, req, p, sub) {
   // 그 대가로 여러 곳에서 나눠 맞히기를 막는다. 실제로 당하면 Turnstile(사람 확인)로 바꿀 것.
   const pwLocked = async (all = true) => await isLocked(env, kp) || await isLocked(env, ki, 20) || (all && await isLocked(env, ka, 50));
   // 먼저 센다(확인하기 전에) — 한꺼번에 온 요청도 한도까지만 확인받는다. 하나라도 한도를 넘으면 true. all=false 는 「지금 비밀번호」 길(아이디 전체 겹을 문으로 쓰지 않는다).
-  const pwTry = async (all = true) => {
-    const n = await Promise.all([addFail(env, kp), addFail(env, ki, 20), all ? addFail(env, ka, 50, 60) : 0]);
-    return n[0] > 5 || n[1] > 20 || n[2] > 50;
-  };
+  // 좁은 겹부터 차례로 세고 넘친 겹에서 멈춘다 — 셋을 한꺼번에 세면 한 곳에서 요청 50개를 동시에 보내는 것만으로 아이디 전체 겹이 차서
+  // 그 사람의 새 로그인이 1시간 막힌다(12/27 보안 검토). 이렇게 하면 한 곳이 넓은 겹에 보탤 수 있는 건 5번까지다.
+  const pwTry = async (all = true) =>
+    await addFail(env, kp) > 5 || await addFail(env, ki, 20) > 20 || (all && await addFail(env, ka, 50, 60) > 50);
   // 맞혔으면: 내 자리(kp)는 비우고, 접속 위치·아이디 겹은 방금 센 제 몫만 되돌린다 — 본인 로그인이 공격자 몫을 되돌려 주지 않게(1시간 지나면 저절로)
   const pwOk = (all = true) => Promise.all([clearFail(env, kp), unFail(env, ...(all ? [ki, ka] : [ki]))]);
   if (sub === 'login' && req.method === 'POST') {
@@ -497,8 +497,8 @@ async function mine(env, req, p, sub) {
       // 로그인 쪽 아이디 전체 겹(ka) 대신 이 길 전용 아이디 전체 겹(kc, 10번/1시간) — 남이 로그인 잠금을 채워도 로그인된 본인은 바꿀 수 있게
       const kc = 'plc:' + p.id;
       if (await pwLocked(false) || await isLocked(env, kc, 10)) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
-      const over = [await pwTry(false), await addFail(env, kc, 10, 60) > 10];   // 먼저 센다(둘 다 세어야 해서 || 로 잇지 않는다)
-      if (over[0] || over[1]) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
+      // 먼저 센다 — 로그인과 같이 좁은 겹에서 넘치면 넓은 겹(kc)은 세지 않는다
+      if (await pwTry(false) || await addFail(env, kc, 10, 60) > 10) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
       if (await checkPw(env, String(b.password || ''), p.pw)) await Promise.all([pwOk(false), unFail(env, kc)]);
       else { await addFail(env, ka, 50, 60); errs.push('지금 비밀번호'); }
     }
