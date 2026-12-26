@@ -113,13 +113,16 @@ async function isLocked(env, k, max = 5) {
   const r = await env.DB.prepare('SELECT n, until FROM fails WHERE k=?').bind(k).first();
   return !!r && r.until > iso() && r.n >= max;
 }
+// 한 문장으로 올리고(원자적) 올린 뒤의 횟수를 돌려준다. 읽고 나서 쓰면 한꺼번에 온 요청이 전부 「1번째」가 돼 영영 안 잠긴다
+// (12/27 보안 검토 — 틀린 비밀번호 30개를 한꺼번에 보내니 30개 다 401, 잠금 0). 비밀번호 확인은 「먼저 세고 → 맞으면 되돌린다」(아래 sa 로그인·pwTry).
 async function addFail(env, k, max = 5, mins = 30) {
-  const r = await env.DB.prepare('SELECT n, until FROM fails WHERE k=?').bind(k).first();
-  const fresh = !r || r.until <= iso();
-  const n = fresh ? 1 : r.n + 1;
-  await env.DB.prepare('INSERT OR REPLACE INTO fails(k, n, until) VALUES(?,?,?)').bind(k, n, fresh || n >= max ? later(mins / 1440) : r.until).run();
+  const r = await env.DB.prepare(`INSERT INTO fails(k, n, until) VALUES(?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET
+      until = CASE WHEN until <= ?3 OR n + 1 >= ?4 THEN ?2 ELSE until END, n = CASE WHEN until <= ?3 THEN 1 ELSE n + 1 END RETURNING n`)
+    .bind(k, later(mins / 1440), iso(), max).first();
+  return r.n;
 }
 const clearFail = (env, k) => env.DB.prepare('DELETE FROM fails WHERE k=?').bind(k).run();
+const unFail = (env, ...ks) => env.DB.batch(ks.map(k => env.DB.prepare('UPDATE fails SET n = n - 1 WHERE k=? AND n > 0').bind(k)));   // 맞힌 사람이 방금 센 제 몫만 되돌린다
 
 // ---------- 설계사 상태 ----------
 function state(p) {
@@ -204,7 +207,8 @@ async function saApi(env, req, sub) {
   if (sub === 'login' && req.method === 'POST') {
     if (await isLocked(env, 'sa:' + ip)) return json({ error: '5번 틀려 30분 동안 잠겼습니다.' }, 429);
     const { password } = await req.json().catch(() => ({}));
-    if (!env.SA_PASSWORD || password !== env.SA_PASSWORD) { await addFail(env, 'sa:' + ip); return json({ error: '비밀번호가 다릅니다.' }, 401); }
+    if (await addFail(env, 'sa:' + ip) > 5) return json({ error: '5번 틀려 30분 동안 잠겼습니다.' }, 429);   // 먼저 센다
+    if (!env.SA_PASSWORD || password !== env.SA_PASSWORD) return json({ error: '비밀번호가 다릅니다.' }, 401);
     await clearFail(env, 'sa:' + ip);
     return json({ ok: true }, 200, { 'Set-Cookie': `sa=${await makeTicket(env, 'sa', 12)}; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Strict` });
   }
@@ -236,7 +240,10 @@ async function saApi(env, req, sub) {
     }[body.act];
     if (!q) return json({ error: '모르는 동작' }, 400);
     await env.DB.prepare(q[0]).bind(...q.slice(1), p.id).run();
-    if (body.act === 'delete') await env.DB.batch(['notice_reads', 'posts', 'post_codes'].map(tb => env.DB.prepare(`DELETE FROM ${tb} WHERE planner_id=?`).bind(p.id)));
+    // 연결 코드 회차(post_codes)는 지우지 않고 올린다 — 지우면 0으로 돌아가, 같은 아이디로 새로 신청한 사람의 홈페이지에 옛 사람의 코드가 통했다(12/27 보안 검토).
+    // 서명에 신청 시각을 넣는 방법(법인판)은 쓰지 않는다: 이미 글해줌에 코드를 넣어 둔 설계사의 코드가 전부 바뀐다.
+    if (body.act === 'delete') await env.DB.batch([...['notice_reads', 'posts'].map(tb => env.DB.prepare(`DELETE FROM ${tb} WHERE planner_id=?`).bind(p.id)),
+      env.DB.prepare('INSERT INTO post_codes(planner_id, n) VALUES(?, 1) ON CONFLICT(planner_id) DO UPDATE SET n = n + 1').bind(p.id)]);
     return json({ ok: true });
   }
   if (sub === 'import') {   // 엑셀 붙여넣기 — 동의는 본인이 첫 로그인 때 직접 한다(지점이 대신 못 함)
@@ -310,7 +317,10 @@ const POST_RULES = [   // [라벨, 패턴] — engine/insurance/build.py complia
 const SAFE_HREF = /^(https?:\/\/[^\s"'<>()]+|[\w./#?=-]+)$/;
 // 제목·요약·키워드는 화면 속성과 구조화 데이터(JSON)에 그대로 들어간다 — 따옴표·꺾쇠·역슬래시·& 를 글자 단계에서 없앤다
 const oneLine = s => String(s ?? '').replace(/[\s\u0000-\u001f]+/g, ' ').replace(/[<>\\`]/g, '').replace(/"/g, '”').replace(/'/g, '’').replace(/&/g, '＆').trim();
-const mdInline = s => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+// 링크는 그리는 자리에서 한 번 더 검사한다 — 받을 때(cleanBody)와 그릴 때의 무늬가 달라 「[가]나](javascript:…)」가 걸러지지 않고 링크가 됐다(12/27 보안 검토). 두 곳 무늬를 같게.
+const MD_LINK = /\[([^\[\]]+)\]\(([^)]*)\)/g;
+const mdInline = s => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  .replace(MD_LINK, (m, txt, href) => (SAFE_HREF.test(href) ? `<a href="${href}" target="_blank" rel="noopener">${txt}</a>` : txt));
 function mdToHtml(md) {   // build.py md_to_html 과 같은 모양(## · ### · - · > · ---)
   const html = [], para = [], ul = [], quote = [];
   const flush = () => {
@@ -336,7 +346,7 @@ function cleanBody(text) {   // apt_publish.clean + add 와 같은 기준: 해�
   let b = String(text ?? '').replace(/\r/g, '').trim().replace(/\[이미지[:：][^\]]*\]/g, '')
     .replace(/\n\s*해시태그\s*[:：][\s\S]*$/, '').replace(/\n(#\S+\s*)+$/, '').replace(/\n카드문구[:：]?\s*\n[\s\S]*$/, '').trim();
   b = b.replace(/[<"`\\]/g, c => ({ '<': '&lt;', '"': '”' })[c] || '');
-  return b.replace(/\[([^\]]+)\]\(([^)]*)\)/g, (m, txt, href) => (SAFE_HREF.test(href) ? m : txt));
+  return b.replace(MD_LINK, (m, txt, href) => (SAFE_HREF.test(href) ? m : txt));
 }
 function postProblems(title, summary, body) {
   const hits = [];
@@ -415,7 +425,7 @@ async function apply(env, req, ctx) {
   }
   if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
   if (await getPlanner(env, id)) return json({ error: `이미 쓰는 아이디입니다. 지역이나 별명을 붙여 보세요(예: ${id}-jecheon).` }, 409);
-  await addFail(env, key, 5, 60);   // 한 곳에서 한 시간 5건까지
+  if (await addFail(env, key, 5, 60) > 5) return json({ error: '신청이 너무 잦습니다. 한 시간 뒤 다시 해 주세요.' }, 429);   // 한 곳에서 한 시간 5건까지 — 넣기 전에 세어, 한꺼번에 보내도 5건
   await insertPlanner(env, id, out, await hashPw(env, pw), { consent: true, mkt: b.c3 ? 1 : 0, photo, status: 'pending' });   // 운영자 승인 전엔 안 열린다
   // 자체검사(test_fp.py)의 가짜 신청(@example.com — 실제로 못 쓰는 예약 주소)은 알리지 않는다. 연락처는 싣지 않는다(관리대장에서 본다).
   if (!out.email.endsWith('@example.com')) ctx.waitUntil(tg(env, `🆕 소통FP 신청 — 승인 대기\n${out.name} (${out.region}) · ${out.agency}\n아이디 ${id}\n승인: ${new URL(req.url).origin}/super-admin`));
@@ -432,15 +442,19 @@ async function mine(env, req, p, sub) {
   // ponytail: 아이디 전체 50번 겹은 남이 일부러 채우면 새 로그인이 1시간 막힌다(이미 로그인된 기기는 30일 쿠키라 그대로 씀).
   // 그 대가로 여러 곳에서 나눠 맞히기를 막는다. 실제로 당하면 Turnstile(사람 확인)로 바꿀 것.
   const pwLocked = async (all = true) => await isLocked(env, kp) || await isLocked(env, ki, 20) || (all && await isLocked(env, ka, 50));
-  const pwFail = async () => { await addFail(env, kp); await addFail(env, ki, 20); await addFail(env, ka, 50, 60); };
+  // 먼저 센다(확인하기 전에) — 한꺼번에 온 요청도 한도까지만 확인받는다. 하나라도 한도를 넘으면 true. all=false 는 「지금 비밀번호」 길(아이디 전체 겹을 문으로 쓰지 않는다).
+  const pwTry = async (all = true) => {
+    const n = await Promise.all([addFail(env, kp), addFail(env, ki, 20), all ? addFail(env, ka, 50, 60) : 0]);
+    return n[0] > 5 || n[1] > 20 || n[2] > 50;
+  };
+  // 맞혔으면: 내 자리(kp)는 비우고, 접속 위치·아이디 겹은 방금 센 제 몫만 되돌린다 — 본인 로그인이 공격자 몫을 되돌려 주지 않게(1시간 지나면 저절로)
+  const pwOk = (all = true) => Promise.all([clearFail(env, kp), unFail(env, ...(all ? [ki, ka] : [ki]))]);
   if (sub === 'login' && req.method === 'POST') {
     if (await pwLocked()) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
     const { password } = await req.json().catch(() => ({}));
-    if (!await checkPw(env, String(password || ''), p.pw)) {
-      await pwFail();
-      return json({ error: '비밀번호가 다릅니다.' }, 401);
-    }
-    await clearFail(env, kp);   // 아이디 전체 겹(ka)은 비우지 않는다 — 본인 로그인이 공격자 몫을 되돌려 주지 않게, 1시간 지나면 저절로
+    if (await pwTry()) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
+    if (!await checkPw(env, String(password || ''), p.pw)) return json({ error: '비밀번호가 다릅니다.' }, 401);
+    await pwOk();
     await touch(env, p.id);
     return json({ ok: true }, 200, { 'Set-Cookie': cookie(await makeTicket(env, p.id, 24 * 30, p.pw)) });
   }
@@ -473,7 +487,10 @@ async function mine(env, req, p, sub) {
       // 로그인 쪽 아이디 전체 겹(ka) 대신 이 길 전용 아이디 전체 겹(kc, 10번/1시간) — 남이 로그인 잠금을 채워도 로그인된 본인은 바꿀 수 있게
       const kc = 'plc:' + p.id;
       if (await pwLocked(false) || await isLocked(env, kc, 10)) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
-      if (!await checkPw(env, String(b.password || ''), p.pw)) { await pwFail(); await addFail(env, kc, 10, 60); errs.push('지금 비밀번호'); }
+      const over = [await pwTry(false), await addFail(env, kc, 10, 60) > 10];   // 먼저 센다(둘 다 세어야 해서 || 로 잇지 않는다)
+      if (over[0] || over[1]) return json({ error: '여러 번 틀려 잠시 잠겼습니다. 30분 뒤 다시 해 주세요.' }, 429);
+      if (await checkPw(env, String(b.password || ''), p.pw)) await Promise.all([pwOk(false), unFail(env, kc)]);
+      else { await addFail(env, ka, 50, 60); errs.push('지금 비밀번호'); }
     }
     if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
     const keys = Object.keys(out);
@@ -590,6 +607,9 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname;
     if (url.hostname === 'www.sotongfp.com') return Response.redirect(`https://sotongfp.com${path}${url.search}`, 301);   // www 는 맨주소 하나로(색인 주소가 둘로 갈리지 않게)
+    // 주소·파일 이름은 전부 영문·숫자다. 아래 검사들(도구 문 tools/ · 틀 /t/ · 글 틀)은 글자 그대로 보는데 파일을 내주는 쪽은 %74 를 t 로 풀고 겹친 / 를 합친다 —
+    // 「/<아이디>/%74ools/…」「/<아이디>//tools/…」로 로그인 없이 도구 화면이 내려왔다(12/27 보안 검토, 실서버 재현). 그런 주소는 아예 받지 않는다.
+    if (/[%\\]|\/\//.test(path)) return notFound();
     try {
       if (path === '/robots.txt') return robots(url);
       if (path === '/sitemap.xml') return await sitemap(env, url);
