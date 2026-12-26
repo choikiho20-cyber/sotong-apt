@@ -26,6 +26,18 @@ if (VIDEO) {
   };
 }
 
+// 맨 위 네 가지를 읽고 체크해야 아래 칸이 열린다(12/27). fieldset disabled 라 칸·단추가 한 번에 잠기고, 잠긴 곳을 누르면 체크 칸으로 데려간다.
+// ponytail: 브라우저에서만 잠근다(regok 과 같은 식) — 서버는 읽었는지 모른다. 목적은 한 번 읽고 넘어가게 하는 것.
+const syncLock = () => { $('lock').disabled = !$('whyok').checked; $('lockmsg').classList.toggle('fp-hide', $('whyok').checked); };
+$('whyok').addEventListener('change', syncLock);
+syncLock();
+$('lockwrap').addEventListener('click', () => {
+  if (!$('lock').disabled) return;
+  const ok = $('whyok').closest('label');
+  ok.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  ok.classList.remove('nudge'); void ok.offsetWidth; ok.classList.add('nudge');   // 같은 움직임을 다시 틀려면 한 번 떼었다 붙인다
+});
+
 // 아이디 중복 확인: 치는 동안 저절로(0.35초 뒤), 「중복 확인」 단추로는 바로. 신청할 때 서버가 한 번 더 본다.
 const checkId = async () => {
   const v = $('id').value, say = (cls, t) => { $('idmsg').className = 'fp-hint ' + cls; $('idmsg').textContent = t; };
