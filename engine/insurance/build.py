@@ -1151,7 +1151,7 @@ def main():
         font="data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
         connect="blob: data: https://texttospeech.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com "
                 # 녹취 정리(tools/recording): transformers.js(jsdelivr) + Whisper 모델 파일(huggingface.co → cdn-lfs·xet 저장소로 넘김, 12/2)
-                "https://huggingface.co https://*.huggingface.co https://*.hf.co"
+                "https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com"   # 방문 통계 보내는 주소(12/27: 스크립트만 열려 있고 이게 없어 통계가 안 갔다)
                 + (" " + track.group(0) if track else ""))
 
     # 「연락처에 저장」 vCard (11/21) — 서버 없이 파일 하나. 카톡 주소는 진짜일 때만 넣는다.
