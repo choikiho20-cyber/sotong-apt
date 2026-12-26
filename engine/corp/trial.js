@@ -63,6 +63,7 @@
   }   // 아래쪽 작은 안내 줄은 뺐다 — 장마다 있는 원래 밑글씨와 겹쳤다(11/20 파워포인트로 그려 확인)
   let Wrapped;
   window.TrialGate = {
+    mark: MARK,   // 정관 Word 파일 쪽마다 머리글로 들어간다(법인도구 web/articles — 12/26 대표님 "둘 다 고쳐 줘")
     async pdf(file) {
       const list = read(), fp = `${file.name}|${file.size}`;
       if (list.includes(fp)) return;
