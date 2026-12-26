@@ -132,9 +132,7 @@ for i in (A, B):
     s, t, *_ = req("/api/sa/act", {"id": i, "act": "approve"}, cookie=SA0)
 check("승인", s == 200, t)
 s, t, *_ = req("/sitemap.xml")
-check("승인하면 사이트맵에 들어감(열기+검색 공개 한 번에)", f"/{A}/" in t and f"/{B}/" in t, t[:200])
-for i in (A, B):   # 아래 「확인」 시험을 위해 검색 공개만 되돌린다
-    req("/api/sa/act", {"id": i, "act": "unverify"}, cookie=SA0)
+check("승인만으로는 사이트맵에 안 들어감(검색 공개는 「확인」에서)", f"/{A}/" not in t and f"/{B}/" not in t, t[:200])
 
 s, t, h, _ = req(f"/{A}")
 check("끝 / 없으면 붙여서 넘김", s == 301 and (h.get("Location") or "").endswith(f"/{A}/"), (s, h.get("Location")))

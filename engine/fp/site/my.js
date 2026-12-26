@@ -16,13 +16,13 @@ async function load() {
   if (!me.ok) { show('login'); return; }
   if (me.state === 'need_consent' || (me.state !== 'pending' && me.reconsent)) {   // 지점 일괄 등록의 첫 로그인, 또는 서약서가 바뀐 뒤
     $('cwhy').textContent = me.state === 'need_consent' ? '지점에서 한꺼번에 신청해 주신 경우, 본인이 직접 서약한 뒤에 홈페이지가 열립니다.'
-      : '서약서가 바뀌었습니다(2026-12-25: 안내·광고 게재, AI 키 항목 추가). 다시 확인해 주시면 업무 도구를 계속 쓰실 수 있습니다.';
+      : '서약서가 바뀌었습니다(12/25 안내·광고 게재, AI 키 항목 추가 · 12/26 고유번호가 사실과 다르면 통보 없이 회수). 다시 확인해 주시면 업무 도구를 계속 쓰실 수 있습니다.';
     show('consent'); return;
   }
   show('main');
   const left = Math.ceil((Date.parse(me.expires_at) - Date.now()) / 86400000);
   const lines = {
-    pending: '신청이 접수되어 승인을 기다리고 있습니다. 설계사 고유번호를 확인한 뒤 열어 드립니다(보통 1~2일). 열리면 휴대폰으로 알려 드립니다. 그동안 아래 내 정보를 미리 다듬어 두셔도 됩니다.',
+    pending: '신청이 접수되어 승인을 기다리고 있습니다. 신청서를 확인하는 대로 열어 드립니다(보통 1~2일). 열리면 휴대폰으로 알려 드립니다. 그동안 아래 내 정보를 미리 다듬어 두셔도 됩니다.',
     open: `열려 있습니다. 무료 기간은 ${day(me.expires_at)}까지(${left}일 남음)입니다.`,
     expired: `무료 기간이 ${day(me.expires_at)}에 끝나 홈페이지가 닫혀 있습니다. 계속 쓰시려면 소통마케팅센터에 연락해 주세요.`,
     suspended: '운영자가 홈페이지 공개를 멈춰 두었습니다. 소통마케팅센터에 문의해 주세요.',

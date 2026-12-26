@@ -11,7 +11,7 @@ const DAY = 86400000;
 const FREE_DAYS = 365;            // 무료 기간
 const IDLE_LOCK_DAYS = 120;       // 90일 미접속 알림 + 30일 → 잠금
 const CLEANUP_AFTER_DAYS = 30;    // 잠긴 뒤 이만큼 지나면 운영자 화면 「정리 대상」
-const TERMS_VER = '2026-12-25';   // 12/25 광고 게재 동의·승인제 추가 — 옛 판으로 동의한 사람은 관리 화면에서 새로 동의해야 도구가 열린다
+const TERMS_VER = '2026-12-26';   // 12/25 광고 게재 동의·승인제, 12/26 조회 없이 승인·사실과 다르면 통보 없이 회수 — 옛 판으로 동의한 사람은 관리 화면에서 새로 동의해야 도구가 열린다
 const SHOW_COUNT_FROM = 10;       // 「지금 N명이 씁니다」는 이만큼 넘어야 보인다(적을 때 숫자는 오히려 깎아 먹는다)
 const RESERVED = new Set(['apply', 'super-admin', 'api', 't', 'assets', 'tools', 'admin', 'index', 'robots', 'sitemap',
   'fp', 'og', 'www', 'blog', 'posts', 'privacy', 'login', 'logout', 'about', 'help', 'static', 'favicon', 'my', 'sa', 'notice',
@@ -224,8 +224,8 @@ async function saApi(env, req, sub) {
     const p = await getPlanner(env, String(body.id || ''));
     if (!p) return json({ error: '없는 아이디' }, 404);
     const q = {
-      // 승인 = 열기 + 검색 공개 + 무료 1년을 승인일부터 다시 셈
-      approve: ["UPDATE planners SET status='active', verified_at=?, expires_at=?, last_login=? WHERE status='pending' AND id=?", iso(), later(FREE_DAYS), iso()],
+      // 승인 = 열기 + 무료 1년을 승인일부터 다시 셈. 검색 공개는 「확인」(e-클린 조회 뒤)에서 따로 — 12/26 사람이 많아져도 승인이 밀리지 않게
+      approve: ["UPDATE planners SET status='active', expires_at=?, last_login=? WHERE status='pending' AND id=?", later(FREE_DAYS), iso()],
       verify: ['UPDATE planners SET verified_at=? WHERE id=?', iso()],
       unverify: ['UPDATE planners SET verified_at=NULL WHERE id=?'],
       suspend: ["UPDATE planners SET status='suspended' WHERE id=?"],
@@ -417,7 +417,7 @@ async function apply(env, req, ctx) {
   await addFail(env, key, 5, 60);   // 한 곳에서 한 시간 5건까지
   await insertPlanner(env, id, out, await hashPw(env, pw), { consent: true, mkt: b.c3 ? 1 : 0, photo, status: 'pending' });   // 운영자 승인 전엔 안 열린다
   // 자체검사(test_fp.py)의 가짜 신청(@example.com — 실제로 못 쓰는 예약 주소)은 알리지 않는다. 연락처는 싣지 않는다(관리대장에서 본다).
-  if (!out.email.endsWith('@example.com')) ctx.waitUntil(tg(env, `🆕 소통FP 신청 — 승인 대기\n${out.name} (${out.region}) · ${out.agency}\n아이디 ${id}\n조회·승인: ${new URL(req.url).origin}/super-admin`));
+  if (!out.email.endsWith('@example.com')) ctx.waitUntil(tg(env, `🆕 소통FP 신청 — 승인 대기\n${out.name} (${out.region}) · ${out.agency}\n아이디 ${id}\n승인: ${new URL(req.url).origin}/super-admin`));
   return json({ ok: true, id });
 }
 

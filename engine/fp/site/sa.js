@@ -55,8 +55,8 @@ function draw() {
     const look = el('button', '조회', 'fp-btn s l');
     look.onclick = async () => { await navigator.clipboard.writeText(p.reg).catch(() => {}); msg(`${p.name} 고유번호 ${p.reg} 를 복사했습니다. 열린 창의 「보험설계사 정보조회」에 붙여 넣으세요.`, true); window.open('https://www.e-cleanins.or.kr', '_blank', 'noopener'); };
     act.append(look);
-    if (p.state === 'pending') btn('승인', 'approve', 'y', `${p.name}(${p.reg}) — e-클린에서 조회해 정상 설계사인지 확인하셨나요?\n승인하면 홈페이지가 열리고 검색엔진에 공개됩니다.`);
-    else p.verified_at ? btn('확인 취소', 'unverify') : btn('확인', 'verify', 'y', `${p.name}(${p.reg}) 등록번호를 확인하셨나요? 검색엔진에 공개됩니다.`);
+    if (p.state === 'pending') btn('승인', 'approve', 'y', `${p.name}(${p.reg}) — 승인하면 홈페이지가 열립니다.\n검색엔진 공개는 「조회」로 확인한 뒤 「확인」을 눌러야 됩니다.`);
+    else p.verified_at ? btn('확인 취소', 'unverify') : btn('확인', 'verify', 'y', `${p.name}(${p.reg}) — e-클린에서 조회해 정상 설계사인지 확인하셨나요?\n「확인」하면 검색엔진에 공개됩니다.`);
     btn('+1년', 'extend', 'l', `${p.id} 무료 기간을 1년 늘릴까요?`);
     p.status === 'suspended' ? btn('복구', 'restore') : btn('정지', 'suspend', 'l', `${p.id} 홈페이지를 정지할까요?`);
     btn('삭제', 'delete', 'd', `${p.id} (${p.name})를 지웁니다. 되돌릴 수 없습니다. 지울까요?`);

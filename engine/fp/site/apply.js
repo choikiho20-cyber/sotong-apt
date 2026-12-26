@@ -38,6 +38,16 @@ $('id').addEventListener('input', () => {
   }, 350);
 });
 
+// 고유번호: 친 숫자를 4자리씩 끊어 되보여 주고(빠진 자리가 보이게), 번호를 고치면 확인 칸을 다시 받는다.
+// ponytail: 확인 칸(regok)은 브라우저에서만 받는다 — 14자리와 사실 책임(c6)은 서버가 본다. 목적은 번호 앞에서 한 번 멈추게 하는 것.
+const regDigits = () => $('reg').value.replace(/\D/g, '');
+$('reg').addEventListener('input', () => {
+  const d = regDigits(), ok = d.length === 14;
+  $('regok').checked = false;
+  $('regmsg').className = 'fp-hint ' + (ok ? 'fp-ok' : 'fp-bad');
+  $('regmsg').textContent = !d ? '' : `입력하신 번호: ${d.match(/.{1,4}/g).join(' ')} ` + (ok ? '(14자리)' : `— 지금 ${d.length}자리입니다. 14자리여야 합니다.`);
+});
+
 $('photo').addEventListener('change', async () => {
   const f = $('photo').files[0];
   photo = '';
@@ -61,6 +71,8 @@ $('f').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = (t, ok) => { $('msg').innerHTML = ''; const d = document.createElement('p'); d.className = 'fp-msg ' + (ok ? 'ok' : 'err'); d.textContent = t; $('msg').append(d); };
   if ($('password').value !== $('password2').value) return msg('비밀번호 두 칸이 다릅니다.');
+  if (regDigits().length !== 14) return msg('설계사 고유번호는 숫자 14자리입니다. 자릿수를 다시 확인해 주세요.');
+  if (!$('regok').checked) return msg('3번 「설계사 고유번호」 아래 확인 칸에 체크해 주세요.');
   if (!MUST.every(k => $(k).checked)) return msg('서약서의 [필수] 다섯 가지에 모두 체크해 주세요.');
   if ($('sign').value.replace(/\s/g, '') !== $('name').value.replace(/\s/g, '')) return msg('서명 칸에는 2번에 적은 이름을 그대로 적어 주세요.');
   if (!watched) return msg('안내 영상을 끝까지 보시면 신청할 수 있습니다.');
