@@ -4,7 +4,8 @@
 // ponytail: 2건 셈은 이 기기(localStorage). 기록을 지우면 입장 쿠키도 같이 지워져 다시 이름·전화를 넣어야 한다 — 그 자체가 새 신청.
 (() => {
   const MAX = 2, KEY = "corp_trial_reports";
-  const APPLY = "https://sotong-corp.pages.dev/?utm_source=trial&utm_medium=tool&utm_campaign=corp_trial#apply";
+  // 12/28: 정식 신청은 새 신청서로(소통FP 방식 법인판 — engine/corpfp). 지금은 임시 주소, sotongcorp.com 을 붙이면 여기와 corp-landing/site/config.js APPLY_URL 을 바꾼다
+  const APPLY = "https://sotongcorp.pages.dev/apply?utm_source=trial&utm_medium=tool&utm_campaign=corp_trial";
   const MARK = "체험판 · 실제 고객 미팅에 사용할 수 없습니다";
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } };
   const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 저장이 막힌 브라우저는 셈 없이 */ } };
@@ -32,7 +33,7 @@
   const mount = () => {
     bar = document.createElement("div"); bar.className = "tr-bar";
     bar.append(document.createElement("span"));
-    const a = document.createElement("a"); a.href = APPLY; a.target = "_blank"; a.rel = "noopener"; a.textContent = "정식으로 쓰기 · 창립 멤버 신청 →";
+    const a = document.createElement("a"); a.href = APPLY; a.target = "_blank"; a.rel = "noopener"; a.textContent = "정식으로 쓰기 · 내 홈페이지 만들기 →";
     bar.append(a); document.body.prepend(bar); paint();
     const wm = document.createElement("div"); wm.className = "tr-wm"; wm.setAttribute("aria-hidden", "true");
     // 표시는 무엇보다 위(발표 모드 덧판 z-index 50·법령 창 1000 위, 누르기는 통과). 붉은 글자는 밝은 바탕에서, 흰 테두리는 어두운 바탕에서 보인다.
@@ -51,7 +52,7 @@
 
   function tell(title, text) {
     const d = document.createElement("dialog"); d.className = "tr-dlg";
-    d.innerHTML = `<h2></h2><p></p><div class="row"><a target="_blank" rel="noopener">창립 멤버 신청 →</a><button type="button">닫기</button></div>`;
+    d.innerHTML = `<h2></h2><p></p><div class="row"><a target="_blank" rel="noopener">내 홈페이지 만들기 →</a><button type="button">닫기</button></div>`;
     d.querySelector("h2").textContent = title; d.querySelector("p").textContent = text; d.querySelector("a").href = APPLY;
     d.querySelector("button").onclick = () => d.close();
     d.addEventListener("close", () => d.remove());
@@ -67,7 +68,7 @@
       const list = read(), fp = `${file.name}|${file.size}`;
       if (list.includes(fp)) return;
       if (list.length >= MAX) {
-        tell(`체험 ${MAX}건을 모두 쓰셨습니다`, `무료 체험은 보고서 ${MAX}건까지입니다. 이미 넣어 본 보고서는 다시 열 수 있습니다. 계속 쓰시려면 창립 멤버로 신청해 주세요. 전화로 15분 화면 설명을 드립니다.`);
+        tell(`체험 ${MAX}건을 모두 쓰셨습니다`, `무료 체험은 보고서 ${MAX}건까지입니다. 이미 넣어 본 보고서는 다시 열 수 있습니다. 계속 쓰시려면 내 홈페이지를 신청해 주세요. 제작비는 받지 않고, 승인되면 홈페이지와 업무 도구가 함께 열립니다.`);
         throw new Error(`무료 체험은 보고서 ${MAX}건까지입니다. 이미 넣어 본 보고서는 다시 열 수 있습니다.`);
       }
       list.push(fp); save(list); paint();
