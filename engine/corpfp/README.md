@@ -49,7 +49,8 @@
 
 - 도메인(sotongcorp.com)을 붙이면: `site/index.html`·`apply.html` 의 canonical 이 그 주소인지 확인, Cloudflare 영역의 AI 로봇 막기·관리형 robots.txt 끄기, `audit_corpfp.py https://sotongcorp.com`, 검색엔진 등록, 확인된 사람의 첫 글로 IndexNow 알림이 실제로 나가는지(실주소에서만 나가서 아직 못 봤다).
 - 모집 첫 화면(`site/index.html`·`apply.html`)에는 구조화 데이터(JSON-LD)가 없다 — 소통FP 와 같다. 도메인 붙일 때 같이 넣을 것.
-- 판매 페이지(sotong-corp.pages.dev)의 「창립 멤버 · 제작 49만 원」과 체험판의 「창립 멤버 신청 →」 문구는 아직 옛것이다 — 신청을 실제로 받기 시작할 때 이 사이트 `/apply` 로 바꾼다.
+- (12/28 함) 판매 페이지(sotong-corp.pages.dev)와 체험판(corp-trial)의 「창립 멤버 신청」 단추가 이 사이트 `/apply` 로 온다. 주소는 임시 주소로 박혀 있다 — **sotongcorp.com 을 붙이면 두 곳을 바꾼다**: `sotong-sites/corp-landing/site/config.js` 의 `APPLY_URL`, `engine/corp/trial.js` 의 `APPLY`(바꾼 뒤 `deploy.py corp-trial`).
+- 제안서 사이트의 법인 안내(sotong-proposal.pages.dev/corp, noindex)에는 옛 가격(창립 멤버·49만·69만)이 아직 있다 — 대표님 답 대기.
 - 도구는 로그인 뒤 화면 7곳이 열리고 콘솔 막힘이 없는 것까지 봤다. 이 사이트 안에서 보고서 PDF 를 넣어 엑셀·PPT 를 받아 보는 것은 아직 안 했다(도구 파일은 다른 세대와 같은 빌드).
 - 글해줌이 이 사이트로 글을 보내게 하는 연결(주소 = `/api/posts`, 본인 「글해줌 연결 코드」)은 글해줌 담당 세션 몫.
 - 안내 영상(`site/apply.js` 의 `VIDEO`), 약관 법무 검토(`site/terms.html` 맨 위 「초안」).
