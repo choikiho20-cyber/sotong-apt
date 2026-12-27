@@ -38,7 +38,7 @@ table.fp-t{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
 table.fp-t th,table.fp-t td{border-bottom:1px solid #eee;padding:7px 6px;text-align:left;vertical-align:top}
 table.fp-t th{background:#fafaf8;position:sticky;top:0}
 .fp-tag{display:inline-block;border-radius:20px;padding:1px 8px;font-size:12px;font-weight:700}
-.st-open{background:#e7f6ec;color:#0b5a2a}.st-idle,.st-expired{background:#fff3cd;color:#7a5300}
+.st-open{background:#e7f6ec;color:#0b5a2a}.st-expired{background:#fff3cd;color:#7a5300}
 .st-suspended{background:#fdecea;color:#8a1c1c}.st-need_consent,.st-pending{background:#e8eefc;color:#1b3d91}
 table.fp-t td{white-space:pre-line}
 .fp-steps{margin:0 0 10px;padding-left:22px}.fp-steps li{margin:6px 0}

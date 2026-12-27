@@ -8,7 +8,7 @@ const day = s => (s ? String(s).slice(0, 10) : '');
 const ago = s => Math.floor((Date.now() - Date.parse(s)) / 86400000);
 const COLS = [['id', '아이디'], ['name', '이름'], ['region', '지역'], ['phone', '휴대폰'], ['email', '메일'], ['kakao', '카카오톡'], ['tagline', '한줄소개'],
   ['intro', '소개글'], ['years', '경력연수'], ['agency', '소속회사'], ['agency_reg', '대리점등록번호'], ['reg', '설계사고유번호']];
-const STATE = { pending: '승인 대기', open: '열림', need_consent: '동의 대기', expired: '무료 끝', idle: '미접속 잠김', suspended: '정지' };
+const STATE = { pending: '승인 대기', open: '열림', need_consent: '동의 대기', expired: '기간 끝(닫힘)', suspended: '정지' };
 let DATA = { planners: [], notices: [] }, TAB = 'all', LAST = [];
 
 const TABS = {
@@ -17,9 +17,8 @@ const TABS = {
   wait: ['확인 대기', p => p.state === 'open' && !p.verified_at],
   open: ['공개', p => p.state === 'open' && p.verified_at],
   consent: ['동의 대기', p => p.state === 'need_consent'],
-  warn: ['90일 미접속(알림)', p => p.state === 'open' && ago(p.last_login) >= 90],
-  soon: ['무료 30일 안 끝', p => p.state === 'open' && (Date.parse(p.expires_at) - Date.now()) < 30 * 86400000],
-  locked: ['잠김', p => ['idle', 'expired', 'suspended'].includes(p.state)],
+  soon: ['7일 안 끝(요금 확인)', p => p.state === 'open' && (Date.parse(p.expires_at) - Date.now()) < 7 * 86400000],   // 12/28 유료 — 이 탭 사람에게 연락, 요금이 확인되면 「+1달」
+  locked: ['잠김', p => ['expired', 'suspended'].includes(p.state)],
   cleanup: ['정리 대상', p => p.cleanup],
 };
 
@@ -58,7 +57,7 @@ function draw() {
     act.append(look);
     if (p.state === 'pending') btn('승인', 'approve', 'y', `${p.name}(${p.reg}) — 소개 글에 소속 회사·보험 이야기가 없는지 보셨나요?\n승인하면 홈페이지가 열립니다. 검색엔진 공개는 「조회」로 확인한 뒤 「확인」을 눌러야 됩니다.`);
     else p.verified_at ? btn('확인 취소', 'unverify') : btn('확인', 'verify', 'y', `${p.name}(${p.reg}) — e-클린에서 조회해 정상 설계사인지 확인하셨나요?\n「확인」하면 검색엔진에 공개됩니다.`);
-    btn('+1년', 'extend', 'l', `${p.id} 무료 기간을 1년 늘릴까요?`);
+    btn('+1달', 'extend', 'l', `${p.id} 요금을 확인하셨나요? 이용 기간을 한 달(30일) 늘립니다.`);
     p.status === 'suspended' ? btn('복구', 'restore') : btn('정지', 'suspend', 'l', `${p.id} 홈페이지를 정지할까요?`);
     btn('삭제', 'delete', 'd', `${p.id} (${p.name})를 지웁니다. 되돌릴 수 없습니다. 지울까요?`);
     tr.append(act); tb.append(tr);
@@ -123,7 +122,7 @@ $('mails').onclick = async () => { await navigator.clipboard.writeText(LAST.map(
 $('mkt').onclick = () => save('소식동의자.csv', csv([['아이디', '이름', '지역', '휴대폰', '메일', '동의일'],
   ...DATA.planners.filter(p => p.consent_mkt).map(p => [p.id, p.name, p.region, p.phone, p.email, day(p.consent_at)])]), 'text/csv');
 $('ledger').onclick = () => save(`법인홈페이지_관리대장_${day(new Date().toISOString())}.csv`, csv([
-  ['아이디', '이름', '지역', '경력연수', '휴대폰', '메일', '소속회사', '대리점등록번호', '설계사고유번호', '상태', '신청일', '며칠째', '승인(검색 공개)일', '무료 끝', '마지막 로그인', '소식 동의', '경로'],
+  ['아이디', '이름', '지역', '경력연수', '휴대폰', '메일', '소속회사', '대리점등록번호', '설계사고유번호', '상태', '신청일', '며칠째', '승인(검색 공개)일', '이용 끝', '마지막 로그인', '소식 동의', '경로'],
   ...DATA.planners.map(p => [p.id, p.name, p.region, p.years, p.phone, p.email, p.agency, p.agency_reg, p.reg, STATE[p.state] || p.state, day(p.created_at), ago(p.created_at) + 1,
     day(p.verified_at), day(p.expires_at), day(p.last_login), p.consent_mkt ? '예' : '', p.source === 'import' ? '엑셀' : '신청'])]), 'text/csv');
 $('tpl').onclick = () => save('법인홈페이지_일괄등록_틀.csv', csv([COLS.map(c => c[1]), ['leejunghoon', '이정훈', '광주', '010-1234-5678', 'me@example.com',

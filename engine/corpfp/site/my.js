@@ -24,8 +24,8 @@ async function load() {
   const left = Math.ceil((Date.parse(me.expires_at) - Date.now()) / 86400000);
   const lines = {
     pending: '신청이 접수되어 승인을 기다리고 있습니다. 신청서를 확인하는 대로 열어 드립니다(보통 1~2일). 열리면 휴대폰으로 알려 드립니다. 그동안 아래 내 정보를 미리 다듬어 두셔도 됩니다.',
-    open: `열려 있습니다. 무료 기간은 ${day(me.expires_at)}까지(${left}일 남음)입니다.`,
-    expired: `무료 기간이 ${day(me.expires_at)}에 끝나 홈페이지가 닫혀 있습니다. 계속 쓰시려면 소통마케팅센터에 연락해 주세요.`,
+    open: `열려 있습니다. 이용 기간은 ${day(me.expires_at)}까지(${left}일 남음)입니다.` + (left <= 7 ? ' 곧 끝납니다. 요금이 확인되지 않으면 그날 홈페이지와 업무 도구가 닫힙니다.' : ''),   // 12/28 미납 경고(7일 전부터)
+    expired: `이용 기간이 ${day(me.expires_at)}에 끝나 홈페이지와 업무 도구가 닫혀 있습니다. 글과 설정은 그대로 있고, 요금이 확인되면 다시 열립니다. 소통마케팅센터에 연락해 주세요.`,
     suspended: '운영자가 홈페이지 공개를 멈춰 두었습니다. 소통마케팅센터에 문의해 주세요.',
   };
   $('state').textContent = (lines[me.state] || lines.open) + (me.state === 'pending' ? '' : me.verified_at ? ' 검색엔진에 공개되어 있습니다.' : ' 검색 공개는 등록번호 확인 뒤에 됩니다.');

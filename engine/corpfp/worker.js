@@ -7,10 +7,9 @@ const HEADERS = /*HEADERS*/[];
 const INDEXNOW_KEY = /*INDEXNOW*/'';   // build_corpfp.py 가 site/<32자리>.txt 이름으로 채운다(공개 열쇠 — 그 파일이 /<열쇠>.txt 로 나간다)
 
 const DAY = 86400000;
-const FREE_DAYS = 365;            // 무료 기간
-const IDLE_LOCK_DAYS = 120;       // 90일 미접속 알림 + 30일 → 잠금
+const MONTH_DAYS = 30;            // 한 달(12/28 유료) — 승인하면 첫 달(월 요금 없음)이 열리고, 요금을 확인할 때마다 운영자가 「+1달」
 const CLEANUP_AFTER_DAYS = 30;    // 잠긴 뒤 이만큼 지나면 운영자 화면 「정리 대상」
-const TERMS_VER = '2026-12-27';   // 법인판 첫 판 — 올리면 옛 판으로 동의한 사람은 관리 화면에서 새로 동의해야 도구가 열린다
+const TERMS_VER = '2026-12-28';   // 12/28 유료 판(제작 10만 원 · 월 2만 원/99,000원) — 올리면 옛 판으로 동의한 사람은 관리 화면에서 새로 동의해야 도구가 열린다
 const SHOW_COUNT_FROM = 10;       // 「지금 N명이 씁니다」는 이만큼 넘어야 보인다(적을 때 숫자는 오히려 깎아 먹는다)
 const RESERVED = new Set(['apply', 'super-admin', 'api', 't', 'assets', 'tools', 'admin', 'index', 'robots', 'sitemap',
   'fp', 'og', 'www', 'blog', 'posts', 'privacy', 'login', 'logout', 'about', 'help', 'static', 'favicon', 'my', 'sa', 'notice',
@@ -55,7 +54,7 @@ const FIELDS = {   // [필수, 최대 길이, 모양, 안내]
   reg: [1, 14, /^\d{14}$/, '설계사 고유번호(숫자 14자리)'],
 };
 const ALL = Object.keys(FIELDS);
-const MUST = ['c1', 'c2', 'c4', 'c5', 'c6'];   // 필수 서약: 개인정보 · 약관(승인제·기간) · 광고 게재 · 참고용 숫자와 자격 업무 · 게시 책임. c3 = 소식 수신(선택)
+const MUST = ['c1', 'c2', 'c4', 'c5', 'c6'];   // 필수 서약: 개인정보 · 약관(승인제·기간) · 요금 확인(12/28 — 옛 광고 게재) · 참고용 숫자와 자격 업무 · 게시 책임. c3 = 소식 수신(선택)
 const EDITABLE = ['region', 'phone', 'kakao', 'tagline', 'intro', 'years', 'agency', 'agency_reg'];   // 소속도 본인이 바꾼다(회사를 옮겨도 홈페이지는 이어진다)
 function clean(input, keys, partial = false) {
   const out = {}, errs = [];
@@ -134,14 +133,10 @@ function state(p) {
   if (p.status === 'pending') return 'pending';
   if (!p.consent_at) return 'need_consent';
   if (Date.parse(p.expires_at) < t) return 'expired';
-  if (Date.parse(p.last_login) < t - IDLE_LOCK_DAYS * DAY) return 'idle';
-  return 'open';
+  return 'open';   // 12/28 유료: 미접속 잠금은 없다 — 요금을 내는 사람의 홈페이지를 로그인 안 했다고 닫지 않는다
 }
 function cleanupDue(p) {   // 잠긴 지 30일 넘음 → 운영자 화면 「정리 대상」
-  const t = Date.now(), s = state(p);
-  if (s === 'expired') return Date.parse(p.expires_at) < t - CLEANUP_AFTER_DAYS * DAY;
-  if (s === 'idle') return Date.parse(p.last_login) < t - (IDLE_LOCK_DAYS + CLEANUP_AFTER_DAYS) * DAY;
-  return false;
+  return state(p) === 'expired' && Date.parse(p.expires_at) < Date.now() - CLEANUP_AFTER_DAYS * DAY;
 }
 // 승인된 설계사 수 — 10분에 한 번만 센다. SHOW_COUNT_FROM 아래면 0(숫자를 안 보여 준다). 지어낸 숫자 금지: 명단에서만.
 let COUNT = { n: 0, at: 0 };
@@ -149,7 +144,6 @@ async function userCount(env) {
   if (Date.now() - COUNT.at > 600000) COUNT = { n: (await env.DB.prepare("SELECT COUNT(*) AS n FROM planners WHERE status='active' AND verified_at IS NOT NULL").first()).n, at: Date.now() };
   return COUNT.n >= SHOW_COUNT_FROM ? COUNT.n : 0;
 }
-const adBand = (origin, n) => `<p class="legal" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(128,128,128,.3)"><a href="${origin}/" rel="noopener"><b>소통마케팅센터</b> · 법인 경영 컨설턴트 전용 홈페이지와 업무 도구${n ? ` · ${n}명 사용 중` : ''} · 나도 만들기 →</a></p>`;
 const getPlanner = (env, id) => env.DB.prepare('SELECT * FROM planners WHERE id=?').bind(id).first();
 const touch = (env, id) => env.DB.prepare('UPDATE planners SET last_login=? WHERE id=?').bind(iso(), id).run();
 
@@ -201,7 +195,7 @@ function insertPlanner(env, id, f, pw, { source = 'apply', consent = false, mkt 
   return env.DB.prepare(`INSERT INTO planners(id,name,region,phone,email,kakao,tagline,intro,years,agency,agency_reg,reg,photo,pw,
     consent_at,consent_mkt,terms_ver,status,source,created_at,expires_at,last_login) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .bind(id, f.name, f.region, f.phone, f.email, f.kakao, f.tagline, f.intro, f.years, f.agency, f.agency_reg, f.reg,
-      photo, pw, consent ? t : null, mkt, consent ? TERMS_VER : null, status, source, t, later(FREE_DAYS), t).run();
+      photo, pw, consent ? t : null, mkt, consent ? TERMS_VER : null, status, source, t, later(MONTH_DAYS), t).run();
 }
 
 // ---------- 운영자 ----------
@@ -232,13 +226,14 @@ async function saApi(env, req, sub) {
     const p = await getPlanner(env, String(body.id || ''));
     if (!p) return json({ error: '없는 아이디' }, 404);
     const q = {
-      // 승인 = 열기 + 무료 1년을 승인일부터 다시 셈. 검색 공개는 「확인」(e-클린 조회 뒤)에서 따로 — 12/26 사람이 많아져도 승인이 밀리지 않게
-      approve: ["UPDATE planners SET status='active', expires_at=?, last_login=? WHERE status='pending' AND id=?", later(FREE_DAYS), iso()],
+      // 승인 = 열기 + 첫 달(월 요금 없음)을 승인일부터 셈 — 제작비를 확인한 뒤에 누른다. 검색 공개는 「확인」(e-클린 조회 뒤)에서 따로
+      approve: ["UPDATE planners SET status='active', expires_at=?, last_login=? WHERE status='pending' AND id=?", later(MONTH_DAYS), iso()],
       verify: ['UPDATE planners SET verified_at=? WHERE id=?', iso()],
       unverify: ['UPDATE planners SET verified_at=NULL WHERE id=?'],
       suspend: ["UPDATE planners SET status='suspended' WHERE id=?"],
       restore: ["UPDATE planners SET status='active', last_login=? WHERE id=?", iso()],
-      extend: ['UPDATE planners SET expires_at=? WHERE id=?', iso(new Date(Math.max(Date.parse(p.expires_at), Date.now()) + 365 * DAY))],
+      // 요금 확인 = 한 달 늘림. 닫힌 뒤에 냈으면 오늘부터 한 달 — ponytail: 결제(글해줌)와 아직 안 이어져 운영자가 손으로 누른다, 이으면 결제 알림이 이 줄을 부른다
+      extend: ['UPDATE planners SET expires_at=? WHERE id=?', iso(new Date(Math.max(Date.parse(p.expires_at), Date.now()) + MONTH_DAYS * DAY))],
       delete: ['DELETE FROM planners WHERE id=?'],
     }[body.act];
     if (!q) return json({ error: '모르는 동작' }, 400);
@@ -557,7 +552,7 @@ async function planner(env, req, url, id, rest) {
   const isTools = rest === 'tools' || rest.startsWith('tools/');
   if (isTools) {
     if (!await readTicket(env, cookieOf(req, 'fp_' + id.replace(/-/g, '_')), id, p.pw)) return Response.redirect(`${site}/admin?next=tools`, 302);
-    if (s !== 'open' && s !== 'idle' || p.terms_ver !== TERMS_VER) return Response.redirect(`${site}/admin`, 302);   // 승인 대기·옛 서약도 관리 화면으로
+    if (s !== 'open' || p.terms_ver !== TERMS_VER) return Response.redirect(`${site}/admin`, 302);   // 승인 대기·옛 서약도 관리 화면으로
   } else if (s === 'pending') return page('준비 중', '<h1>준비 중인 홈페이지입니다</h1><p>곧 열립니다. 조금만 기다려 주세요.</p>');
   else if (s !== 'open') return lockPage();
 
@@ -580,7 +575,6 @@ async function planner(env, req, url, id, rest) {
   }
   if (type.startsWith('text/html')) {
     if (noindex) t = t.replace('</head>', '<meta name="robots" content="noindex, nofollow"></head>');
-    if (!isTools) t = t.replace('</footer>', adBand(url.origin, await userCount(env)) + '</footer>');   // 무료 제공 조건(서약 c4) — 소통 안내 띠
     if (rest === 'tools/' || rest === 'tools/index.html') t = t.replace('</body>', '<script src="/fp-notice.js" defer></script></body>');
   }
   h.delete('Content-Length'); h.delete('ETag');

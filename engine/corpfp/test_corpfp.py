@@ -8,6 +8,7 @@
 실주소도 같다: 30분 안에 세 번 돌리면 일부러 틀린 비밀번호가 20번(plip 겹)이 돼 뒤쪽 로그인이 429 → 엉뚱한 항목이 401 로 실패한다.
 명단에 실제 신청자가 없을 때만 --remote 로 fails 를 비우고, 있으면 30분 기다릴 것. 가짜 신청자는 전부 @example.com 이고 끝에 지운다."""
 import atexit
+import datetime
 import json
 import pathlib
 import random
@@ -111,7 +112,7 @@ check("경력 연수는 숫자만", s == 400 and "경력 연수" in t, t)
 s, t, *_ = req("/api/apply", person(C, c2=False))
 check("필수 동의 없으면 막힘", s == 400, s)
 s, t, *_ = req("/api/apply", person(C, c4=False))
-check("광고 게재 서약 없으면 막힘", s == 400 and "서약" in t, t)
+check("요금 확인 서약 없으면 막힘", s == 400 and "서약" in t, t)
 s, t, *_ = req("/api/apply", person(C, sign="다른사람"))
 check("서명이 이름과 다르면 막힘", s == 400 and "서명" in t, t)
 s, t, *_ = req("/api/apply", person(C, reg=""))
@@ -170,8 +171,7 @@ check("A 홈페이지 열림·이름·연락처 채움", s == 200 and "최수진
 check("경력 연수가 이름 위 한 줄로", "제천에서 12년 · 법인 경영 컨설턴트" in t)
 check("★ 고유번호·소속·대리점 등록번호는 홈페이지에 안 나감", "20201234567890" not in t and "가나대리점" not in t and "제2020-01234호" not in t)
 check("★ 홈페이지에 보험·설계사·소속이라는 말 없음", not INS.search(shown(t)), INS.search(shown(t)))
-check("바닥에 소통 안내 띠(무료 조건)", "<b>소통마케팅센터</b> · 법인 경영 컨설턴트 전용" in t and "나도 만들기" in t)
-check("10명 안 되면 사용자 수는 안 보임", "명 사용 중" not in t or not (LOCAL or "pages.dev" in BASE))
+check("★ 바닥에 홍보 띠 없음(12/28 유료 — 제작 표시 한 줄만)", "나도 만들기" not in t and 'class="maker"' in t)
 check("검색 확인 전엔 noindex", 'content="noindex' in t and "noindex" in (h.get("X-Robots-Tag") or ""))
 check("홈페이지 CSP 지문 머리글", "sha256-" in (h.get("Content-Security-Policy") or ""))
 check("구조화 데이터가 JSON", all(json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', t, re.S)))
@@ -410,7 +410,25 @@ before = next(p for p in L["planners"] if p["id"] == A)["expires_at"]
 s, t, *_ = req("/api/sa/act", {"id": A, "act": "extend"}, cookie=SA)
 s, t, *_ = req("/api/sa/list", cookie=SA)
 after = next(p for p in json.loads(t)["planners"] if p["id"] == A)["expires_at"]
-check("+1년 연장", after[:4] == str(int(before[:4]) + 1), (before, after))
+when = lambda x: datetime.datetime.fromisoformat(x.replace("Z", "+00:00"))
+check("★ 승인하면 첫 달(30일)만 열림 — 12/28 유료", 28 <= (when(before) - datetime.datetime.now(datetime.timezone.utc)).days <= 30, before)
+check("★ 요금 확인 「+1달」 = 30일 연장", (when(after) - when(before)).days == 30, (before, after))
+for path in ("/", "/apply", "/terms"):   # 12/28 요금: 제작 10만 원 · 첫 달 월 요금 없음 · 월 2만 원 / 월 99,000원
+    s, t, *_ = req(path)
+    check(f"★ {path} 새 요금이 있고 옛 무료 문구가 없음", "10만 원" in t and "99,000원" in t and not re.search(r"제작비 무료|무료 기간|유료 전환|받지 않는 조건", t), s)
+if LOCAL:   # ★ 미납 = 기간이 지나면 닫히고(지우지 않음), 요금을 확인해 「+1달」 하면 다시 열린다 — 로컬 명단에서만 끝 날짜를 과거로 돌려 본다
+    import subprocess
+    subprocess.run(f"npx wrangler d1 execute sotongcorp --local --command \"UPDATE planners SET expires_at='2020-01-01T00:00:00.000Z' WHERE id='{A}'\"",
+                   shell=True, cwd=pathlib.Path(__file__).parent, capture_output=True)
+    s, t, *_ = req(f"/{A}/")
+    check("★ 기간이 지나면 홈페이지가 닫힘(점검 안내만)", "페이지를 점검하고 있습니다" in t and 'class="maker"' not in t, t[:120])
+    s, t, h, _ = req(f"/{A}/tools/", cookie=CA)
+    check("★ 기간이 지나면 업무 도구도 닫힘(관리 화면으로)", s == 302 and (h.get("Location") or "").endswith("/admin"), (s, h.get("Location")))
+    s, t, *_ = req(f"/{A}/api/me", cookie=CA)
+    check("★ 본인 화면 상태 = 기간 끝", json.loads(t).get("state") == "expired", t[:120])
+    req("/api/sa/act", {"id": A, "act": "extend"}, cookie=SA)
+    s, t, *_ = req(f"/{A}/")
+    check("★ 요금 확인 「+1달」 하면 그대로 다시 열림", "페이지를 점검하고 있습니다" not in t and 'class="maker"' in t, t[:120])
 if LOCAL:   # 로컬에서만 — 틀린 비밀번호 30개를 한꺼번에(실주소에서 하면 다음 검사가 30분 막힌다). 다음 로컬 검사 전에 fails 를 비울 것
     import threading
     got = []
