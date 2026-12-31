@@ -15,7 +15,7 @@ import re
 import secrets
 import shutil
 import sys
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parent
@@ -512,6 +512,28 @@ def write_admin(cfg, site):
         (DIST / "admin-demo.json").write_text(json.dumps({k: cfg.get(k) for k in keys}, ensure_ascii=False), encoding="utf-8")
 
 
+def write_greeting(cfg, site):
+    """세대 폴더에 greeting.md 가 있으면 /greeting 인사 페이지. 검색 제외(noindex·사이트맵에 안 넣음), until 다음 날 0시(한국 시간)부터 첫 화면으로.
+    글은 전부 글자로만 찍는다(세대 저장소는 고객이 쓸 수 있다)."""
+    src = ROOT / "greeting.md"
+    if not src.exists():
+        return
+    g = parse_post(src)
+    end = datetime.fromisoformat(g["until"] + "T00:00:00+09:00") + timedelta(days=1)
+    lines = [l.strip() for l in g["text"].splitlines() if l.strip()]
+    card = ROOT / g["card"]
+    if not card.resolve().is_relative_to((ROOT / "assets").resolve()):
+        sys.exit("greeting.md 의 card 는 assets/ 안 사진만")
+    tag = hashlib.md5(card.read_bytes()).hexdigest()[:8]
+    shutil.copy2(card, DIST / "assets" / f"{card.stem}-{tag}.jpg")
+    (DIST / "greeting.html").write_text(render((ENGINE / "templates" / "greeting.html").read_text(encoding="utf-8"), {
+        "end_ms": int(end.timestamp() * 1000), "title": html.escape(g["title"]), "description": html.escape(lines[0]),
+        "site_url": site, "card": f"{site}/assets/{card.stem}-{tag}.jpg", "name": html.escape(cfg["name"]),
+        "photo": html.escape(cfg.get("hero_cutout") or cfg.get("hero_image", "assets/hero.svg")),
+        "lines": "".join(f"<p>{html.escape(l)}</p>" for l in lines),
+    }), encoding="utf-8")
+
+
 def render(template, mapping):
     for k, v in mapping.items():
         template = template.replace("{{" + k + "}}", str(v))
@@ -942,6 +964,7 @@ def main():
                 n_trial += 1
         print(f"무료 체험판: 도구 {n_trial}쪽에 체험판 표시·2건 제한")
     write_admin(cfg, site)
+    write_greeting(cfg, site)
     n_js, n_on = write_sec_headers(cfg)   # dist 를 다 지은 뒤 마지막에 — 페이지 안 코드 지문을 떠야 하므로
     print(f"보안 머리글: dist/_headers (페이지 안 스크립트 {n_js}개·인라인 이벤트 {n_on}개 지문 허용, 관리 화면 따로)")
 
