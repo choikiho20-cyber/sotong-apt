@@ -28,6 +28,7 @@
   .gr-line { width: 44px; height: 2px; background: var(--gold); margin: 0 auto 28px; }
   .gr-body p { font-size: 17px; line-height: 1.85; margin-bottom: 18px; text-wrap: pretty; text-align: left; }
   .gr-body p:last-child { margin: 34px 0 0; font-weight: 700; color: var(--gold-hi); text-align: right; }
+  .gr-home { display: block; margin-top: 40px; padding: 15px 20px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold-hi); font-size: 16px; font-weight: 700; text-decoration: none; }
 </style>
 </head>
 <body>
@@ -36,6 +37,7 @@
   <h1>{{title}}</h1>
   <div class="gr-line" aria-hidden="true"></div>
   <div class="gr-body">{{lines}}</div>
+  <a class="gr-home" href="/">{{name}} 홈페이지 바로가기</a>
 </main>
 </body>
 </html>

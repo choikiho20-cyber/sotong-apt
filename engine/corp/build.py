@@ -528,7 +528,7 @@ def write_greeting(cfg, site):
     shutil.copy2(card, DIST / "assets" / f"{card.stem}-{tag}.jpg")
     (DIST / "greeting.html").write_text(render((ENGINE / "templates" / "greeting.html").read_text(encoding="utf-8"), {
         "end_ms": int(end.timestamp() * 1000), "title": html.escape(g["title"]), "description": html.escape(lines[0]),
-        "site_url": site, "card": f"{site}/assets/{card.stem}-{tag}.jpg", "name": html.escape(cfg["name"]),
+        "site_url": html.escape(site), "card": html.escape(f"{site}/assets/{card.stem}-{tag}.jpg"), "name": html.escape(cfg["name"]),
         "photo": html.escape(cfg.get("hero_cutout") or cfg.get("hero_image", "assets/hero.svg")),
         "lines": "".join(f"<p>{html.escape(l)}</p>" for l in lines),
     }), encoding="utf-8")
