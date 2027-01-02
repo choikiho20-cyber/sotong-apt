@@ -30,3 +30,5 @@ CREATE TABLE IF NOT EXISTS posts (
 );
 -- 글해줌 연결 코드의 회차 — 본인이 「새로 만들기」를 누르면 +1, 옛 코드는 못 쓴다. 줄이 없으면 0.
 CREATE TABLE IF NOT EXISTS post_codes (planner_id TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0);
+-- 요금제·운영자 메모(1/2). 명단 표에 칸을 더하지 않고 따로 둔다(이 파일을 매번 돌려도 되게). plan = worker.js PLANS. 줄이 없으면 미정.
+CREATE TABLE IF NOT EXISTS plans (planner_id TEXT PRIMARY KEY, plan TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '');

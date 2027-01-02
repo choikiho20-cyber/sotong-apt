@@ -7,9 +7,11 @@
 실서버도 같다: 30분 안에 세 번 돌리면 일부러 틀린 비밀번호가 20번(plip 겹)이 돼 뒤쪽 로그인이 429 → 엉뚱한 항목이 401 로 실패한다(12/23).
 명단에 실제 설계사가 없을 때만 --remote 로 fails 를 비우고, 있으면 30분 기다릴 것. """
 import atexit
+import datetime
 import json
 import pathlib
 import random
+import re
 import string
 import sys
 import urllib.error
@@ -139,7 +141,7 @@ check("끝 / 없으면 붙여서 넘김", s == 301 and (h.get("Location") or "")
 s, t, h, _ = req(f"/{A}/")
 check("A 홈페이지 열림·이름 채움", s == 200 and "최수진" in t and "⟦" not in t, s)
 check("A 연락처·등록번호 채움", "010-1234-5678" in t and "20201234567890" in t and "가나보험대리점" in t)
-check("바닥에 소통FP 안내 띠(무료 조건)", "<b>소통FP</b>" in t and "나도 만들기" in t)
+check("바닥에 소통FP 안내 띠(제작 무료 조건)", "<b>소통FP</b>" in t and "나도 만들기" in t)
 check("10명 안 되면 사용자 수는 안 보임", "명 사용 중" not in t or "pages.dev" not in BASE and "127.0.0.1" not in BASE)
 check("검색 확인 전엔 noindex", 'content="noindex' in t and "noindex" in (h.get("X-Robots-Tag") or ""))
 check("홈페이지 CSP 지문 머리글", "sha256-" in (h.get("Content-Security-Policy") or ""))
@@ -380,7 +382,34 @@ before = next(p for p in L["planners"] if p["id"] == A)["expires_at"]
 s, t, *_ = req("/api/sa/act", {"id": A, "act": "extend"}, cookie=SA)
 s, t, *_ = req("/api/sa/list", cookie=SA)
 after = next(p for p in json.loads(t)["planners"] if p["id"] == A)["expires_at"]
-check("+1년 연장", after[:4] == str(int(before[:4]) + 1), (before, after))
+when = lambda x: datetime.datetime.fromisoformat(x.replace("Z", "+00:00"))
+check("★ 승인하면 30일만 열림 — 1/2 사용료", 28 <= (when(before) - datetime.datetime.now(datetime.timezone.utc)).days <= 30, before)
+check("★ 사용료 확인 「+1달」 = 30일 연장", (when(after) - when(before)).days == 30, (before, after))
+req("/api/sa/act", {"id": A, "act": "extend_year"}, cookie=SA)
+s, t, *_ = req("/api/sa/plan", {"id": A, "plan": "y49", "memo": "1/2 연 결제 확인 · 제천지점"}, cookie=SA)
+check("요금제·메모 적기", s == 200, t)
+s, t, *_ = req("/api/sa/plan", {"id": A, "plan": "gold", "memo": ""}, cookie=SA)
+check("없는 요금제는 막힘", s == 400, s)
+s, t, *_ = req("/api/sa/plan", {"id": A, "plan": "m10", "memo": "<b>"}, cookie=SA)
+check("메모에 꺾쇠는 막힘", s == 400, s)
+s, t, *_ = req("/api/sa/plan", {"id": A, "plan": "m10", "memo": ""})
+check("★ 요금제 적기는 운영자만", s == 401, s)
+s, t, *_ = req("/api/sa/list", cookie=SA)
+row = next(p for p in json.loads(t)["planners"] if p["id"] == A)
+check("★ 연 결제 「+1년」 = 365일 연장", (when(row["expires_at"]) - when(after)).days == 365, row["expires_at"])
+check("관리대장에 요금제·메모가 보임", row.get("plan") == "y49" and "제천지점" in row.get("memo", ""), row)
+for path in ("/", "/apply", "/terms"):   # 1/2 요금: 제작 무료 · 사용료 월 1만 원 / 글해줌 포함 월 49,000원
+    s, t, *_ = req(path)
+    check(f"★ {path} 새 요금이 있고 옛 1년 무료 문구가 없음", "1만 원" in t.replace("10,000원", "1만 원") and "49,000원" in t and not re.search(r"무료 기간|유료 전환|미접속|무료 이용", t), s)
+if "127.0.0.1" in BASE or "localhost" in BASE:   # ★ 미납 = 기간이 지나면 닫히고(지우지 않음), 다시 늘리면 열린다 — 로컬 명단에서만 끝 날짜를 과거로 돌려 본다
+    import subprocess
+    subprocess.run(f"npx wrangler d1 execute sotongfp --local --command \"UPDATE planners SET expires_at='2020-01-01T00:00:00.000Z' WHERE id='{A}'\"",
+                   shell=True, cwd=pathlib.Path(__file__).parent, capture_output=True)
+    s, t, *_ = req(f"/{A}/")
+    check("★ 기간이 지나면 홈페이지가 닫힘(점검 안내만)", "페이지를 점검하고 있습니다" in t, t[:120])
+    req("/api/sa/act", {"id": A, "act": "extend"}, cookie=SA)
+    s, t, *_ = req(f"/{A}/")
+    check("★ 사용료 확인 「+1달」 하면 그대로 다시 열림", "페이지를 점검하고 있습니다" not in t and "최수진" in t, t[:120])
 if "127.0.0.1" in BASE or "localhost" in BASE:   # 로컬에서만 — 틀린 비밀번호 12개를 한꺼번에(실서버에서 하면 접속 위치 겹이 차서 다음 검사가 30분 막힌다). 다음 로컬 검사 전에 fails 를 비울 것
     import threading
     got = []
