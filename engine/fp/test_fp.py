@@ -400,7 +400,7 @@ check("★ 연 결제 「+1년」 = 365일 연장", (when(row["expires_at"]) - w
 check("관리대장에 요금제·메모가 보임", row.get("plan") == "y49" and "제천지점" in row.get("memo", ""), row)
 for path in ("/", "/apply", "/terms"):   # 1/2 요금: 제작 무료 · 사용료 월 1만 원 / 글해줌 포함 월 49,000원
     s, t, *_ = req(path)
-    check(f"★ {path} 새 요금이 있고 옛 1년 무료 문구가 없음", "1만 원" in t.replace("10,000원", "1만 원") and "49,000원" in t and not re.search(r"무료 기간|유료 전환|미접속|무료 이용", t), s)
+    check(f"★ {path} 새 요금이 있고 옛 1년 무료 문구가 없음", "1만 원" in t.replace("10,000원", "1만 원") and "49,000원" in t and re.search(r"부가(가치)?세", t) and not re.search(r"무료 기간|유료 전환|미접속|무료 이용", t), s)
 if "127.0.0.1" in BASE or "localhost" in BASE:   # ★ 미납 = 기간이 지나면 닫히고(지우지 않음), 다시 늘리면 열린다 — 로컬 명단에서만 끝 날짜를 과거로 돌려 본다
     import subprocess
     subprocess.run(f"npx wrangler d1 execute sotongfp --local --command \"UPDATE planners SET expires_at='2020-01-01T00:00:00.000Z' WHERE id='{A}'\"",
