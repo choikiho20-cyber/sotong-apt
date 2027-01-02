@@ -425,6 +425,9 @@ if "127.0.0.1" in BASE or "localhost" in BASE:   # 로컬에서만 — 틀린 �
 s, t, *_ = req("/api/apply", person(f"td{tag}", email=f"{A}@Example.com"))   # 1/2 이메일 하나에 홈페이지 하나 — 대문자로 바꿔 적어도 같은 이메일
 check("★ 이미 신청된 이메일로 다른 아이디 신청은 막힘", s == 409 and "이메일" in t, (s, t[:80]))
 s, t, *_ = req("/api/sa/import", {"dry": True, "rows": [{**rows[0], "id": f"te{tag}", "email": f"{A}@example.com"}]}, cookie=SA)
+if "127.0.0.1" in BASE or "localhost" in BASE:   # 로컬에서만 — 실주소에서 하면 이 PC 의 신청이 한 시간 막힌다
+    got = [req("/api/apply", person(f"td{tag}", email=f"{A}@example.com"))[0] for _ in range(4)]
+    check("★ 이메일이 있는지 묻기도 한 시간 5번까지(그 뒤엔 429)", 429 in got and got[-1] == 429, got)
 check("★ 엑셀 일괄도 이미 있는 이메일은 막힘", not json.loads(t)["results"][0].get("ok"), t[:160])
 for i in (A, B, C):
     req("/api/sa/act", {"id": i, "act": "delete"}, cookie=SA)

@@ -434,7 +434,9 @@ async function apply(env, req, ctx) {
   }
   if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
   if (await getPlanner(env, id)) return json({ error: `이미 쓰는 아이디입니다. 지역이나 별명을 붙여 보세요(예: ${id}-jecheon).` }, 409);
-  if (await emailTaken(env, out.email)) return json({ error: '이미 신청된 이메일입니다. 전에 신청하신 아이디로 로그인하시거나, 아이디를 바꾸시려면 소통마케팅센터에 알려 주세요.' }, 409);
+  // 「이미 신청된 이메일」 답도 신청 한 건으로 센다 — 안 세면 이 창구로 남의 이메일이 가입돼 있는지 끝없이 물어볼 수 있다(1/2 보안 검토). 한 곳에서 한 시간 5번까지
+  if (await emailTaken(env, out.email)) return await addFail(env, key, 5, 60) > 5 ? json({ error: '신청이 너무 잦습니다. 한 시간 뒤 다시 해 주세요.' }, 429)
+    : json({ error: '이미 신청된 이메일입니다. 전에 신청하신 아이디로 로그인하시거나, 아이디를 바꾸시려면 소통마케팅센터에 알려 주세요.' }, 409);
   if (await addFail(env, key, 5, 60) > 5) return json({ error: '신청이 너무 잦습니다. 한 시간 뒤 다시 해 주세요.' }, 429);   // 한 곳에서 한 시간 5건까지 — 넣기 전에 세어, 한꺼번에 보내도 5건
   await insertPlanner(env, id, out, await hashPw(env, pw), { consent: true, mkt: b.c3 ? 1 : 0, photo, status: 'pending' });   // 운영자 승인 전엔 안 열린다
   // 자체검사(test_fp.py)의 가짜 신청(@example.com — 실제로 못 쓰는 예약 주소)은 알리지 않는다. 연락처는 싣지 않는다(관리대장에서 본다).
