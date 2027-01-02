@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS planners (
   source TEXT NOT NULL DEFAULT 'apply',    -- apply(본인 신청) / import(엑셀 일괄)
   created_at TEXT NOT NULL, expires_at TEXT NOT NULL, last_login TEXT NOT NULL
 );
+-- 이메일 하나에 홈페이지 하나(1/2) — 한꺼번에 들어온 두 신청이 둘 다 확인을 지나가도 여기서 막힌다
+CREATE UNIQUE INDEX IF NOT EXISTS planners_email ON planners(email);
 CREATE TABLE IF NOT EXISTS notices (
   id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, body TEXT NOT NULL, link TEXT, link_label TEXT,
   target TEXT NOT NULL DEFAULT '*',    -- * / 아이디,아이디 / 지역:제천

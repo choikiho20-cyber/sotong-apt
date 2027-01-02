@@ -422,6 +422,10 @@ if "127.0.0.1" in BASE or "localhost" in BASE:   # 로컬에서만 — 틀린 �
     # 넘친 요청 25개가 넓은 겹(접속 위치 20번·아이디 전체 50번)까지 세면, 한 곳에서 퍼붓기만 해도 남의 로그인이 막힌다
     s, *_ = req(f"/{A}/api/login", {"password": "new-pass-22"})
     check("★ 한 아이디에 퍼부어도 같은 곳의 다른 아이디 로그인은 안 막힘(넘친 요청은 넓은 겹에 안 셈)", s == 200, s)
+s, t, *_ = req("/api/apply", person(f"td{tag}", email=f"{A}@Example.com"))   # 1/2 이메일 하나에 홈페이지 하나 — 대문자로 바꿔 적어도 같은 이메일
+check("★ 이미 신청된 이메일로 다른 아이디 신청은 막힘", s == 409 and "이메일" in t, (s, t[:80]))
+s, t, *_ = req("/api/sa/import", {"dry": True, "rows": [{**rows[0], "id": f"te{tag}", "email": f"{A}@example.com"}]}, cookie=SA)
+check("★ 엑셀 일괄도 이미 있는 이메일은 막힘", not json.loads(t)["results"][0].get("ok"), t[:160])
 for i in (A, B, C):
     req("/api/sa/act", {"id": i, "act": "delete"}, cookie=SA)
 req("/api/sa/notice-del", {"id": n["id"]}, cookie=SA)   # 시험 소식이 실제 제천 설계사에게 가지 않게

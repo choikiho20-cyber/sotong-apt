@@ -144,6 +144,8 @@ async function userCount(env) {
 }
 const adBand = (origin, n) => `<p class="legal" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(128,128,128,.3)"><a href="${origin}/" rel="noopener"><b>소통FP</b> · 보험설계사 전용 홈페이지와 업무 도구${n ? ` · 설계사 ${n}명 사용 중` : ''} · 나도 만들기 →</a></p>`;
 const getPlanner = (env, id) => env.DB.prepare('SELECT * FROM planners WHERE id=?').bind(id).first();
+// 이메일 하나에 홈페이지 하나(1/2) — 결제(글해줌)가 이메일로 사람을 찾는다. 같은 이메일에 아이디가 둘이면 어느 쪽 기간을 늘릴지 알 수 없다
+const emailTaken = (env, email) => env.DB.prepare('SELECT 1 FROM planners WHERE email=?').bind(email).first();
 const touch = (env, id) => env.DB.prepare('UPDATE planners SET last_login=? WHERE id=?').bind(iso(), id).run();
 
 // ---------- 틀 채우기 ----------
@@ -260,7 +262,8 @@ async function saApi(env, req, sub) {
       const { out, errs } = clean(row, ALL);
       if (!okId(id)) errs.unshift('영문 아이디(소문자·숫자·하이픈 3~30자)');
       else if (seen.has(id) || await getPlanner(env, id)) errs.unshift('이미 있는 아이디');
-      seen.add(id);
+      if (out.email && (seen.has(out.email) || await emailTaken(env, out.email))) errs.push('이미 신청된 이메일(설계사마다 본인 이메일)');
+      seen.add(id); seen.add(out.email);   // 아이디엔 @ 가 없어 한 묶음에 넣어도 안 섞인다
       if (errs.length) { res.push({ id, ok: false, errs }); continue; }
       if (body.dry) { res.push({ id, ok: true }); continue; }
       const temp = [...crypto.getRandomValues(new Uint8Array(8))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -431,6 +434,7 @@ async function apply(env, req, ctx) {
   }
   if (errs.length) return json({ error: '확인해 주세요: ' + errs.join(' · ') }, 400);
   if (await getPlanner(env, id)) return json({ error: `이미 쓰는 아이디입니다. 지역이나 별명을 붙여 보세요(예: ${id}-jecheon).` }, 409);
+  if (await emailTaken(env, out.email)) return json({ error: '이미 신청된 이메일입니다. 전에 신청하신 아이디로 로그인하시거나, 아이디를 바꾸시려면 소통마케팅센터에 알려 주세요.' }, 409);
   if (await addFail(env, key, 5, 60) > 5) return json({ error: '신청이 너무 잦습니다. 한 시간 뒤 다시 해 주세요.' }, 429);   // 한 곳에서 한 시간 5건까지 — 넣기 전에 세어, 한꺼번에 보내도 5건
   await insertPlanner(env, id, out, await hashPw(env, pw), { consent: true, mkt: b.c3 ? 1 : 0, photo, status: 'pending' });   // 운영자 승인 전엔 안 열린다
   // 자체검사(test_fp.py)의 가짜 신청(@example.com — 실제로 못 쓰는 예약 주소)은 알리지 않는다. 연락처는 싣지 않는다(관리대장에서 본다).
